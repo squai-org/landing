@@ -9,3 +9,14 @@ export {
   type Resolution,
 } from './invoice.ts';
 export { computeDocumentKey, computeSoftwareSecurityCode, type DocumentKeyFields } from './keys.ts';
+export {
+  createDianClient,
+  DianServiceError,
+  type DianClient,
+  type DianClientOptions,
+  type DianDocumentState,
+  type DianDocumentStatus,
+  type DianFile,
+  type DianSubmission,
+} from './soap.ts';
+export { DianConfigError, parseDianConfig, type DianConfig } from './config.ts';
