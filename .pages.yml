@@ -2906,6 +2906,50 @@ content:
                             label: Opción dólares
                             type: string
                             required: true
+                      - name: billing
+                        label: Datos de facturación
+                        description: Casilla opcional para pedir la factura a nombre propio o de una empresa. Sin marcarla, la factura sale a consumidor final.
+                        type: object
+                        required: true
+                        fields:
+                          - name: toggle
+                            label: Texto de la casilla
+                            type: string
+                            required: true
+                          - name: documentType
+                            label: Etiqueta del tipo de documento
+                            type: string
+                            required: true
+                          - name: documentNumber
+                            label: Etiqueta del número de documento
+                            type: string
+                            required: true
+                          - name: companyName
+                            label: Etiqueta de la razón social
+                            description: Solo se pide cuando el tipo de documento es NIT.
+                            type: string
+                            required: true
+                          - name: documentTypes
+                            label: Tipos de documento
+                            description: Los seis tipos del desplegable. El valor técnico llega al backend y no se edita.
+                            type: object
+                            required: true
+                            list:
+                              min: 6
+                              max: 6
+                              collapsible:
+                                summary: '{label}'
+                            fields:
+                              - name: value
+                                label: Valor técnico
+                                description: Lo espera la API. Se consulta, no se edita.
+                                type: string
+                                required: true
+                                readonly: true
+                              - name: label
+                                label: Texto visible
+                                type: string
+                                required: true
                       - name: investment
                         label: Inversión
                         type: object

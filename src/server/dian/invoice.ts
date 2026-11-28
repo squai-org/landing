@@ -1,3 +1,4 @@
+import { buyerDocumentRules, nitCheckDigit, type Buyer } from './buyer.ts';
 import { loadSigningCertificate } from './certificate.ts';
 import { computeDocumentKey, computeSoftwareSecurityCode } from './keys.ts';
 import { signEnveloped } from './xades.ts';
@@ -44,6 +45,12 @@ export interface InvoiceInput {
   item: { code: string; description: string };
   total: number;
   paymentMeansCode: string;
+  buyer?: InvoiceBuyer;
+}
+
+export interface InvoiceBuyer extends Buyer {
+  name: string;
+  email: string;
 }
 
 export interface DianCredentials {
@@ -111,11 +118,16 @@ const colombiaTime = (instant: Date) => {
 
 const money = (cents: number): string => `${Math.floor(cents / 100)}.${String(cents % 100).padStart(2, '0')}`;
 
-const vatIncluded = (total: number) => {
+const vatIncluded = (total: number, rate: number) => {
   const totalCents = Math.round(total * 100);
-  const baseCents = Math.round((totalCents * 100) / (100 + IVA.rate));
-  return { base: money(baseCents), vat: money(totalCents - baseCents), total: money(totalCents) };
+  const baseCents = Math.round((totalCents * 100) / (100 + rate));
+  return { rate, base: money(baseCents), vat: money(totalCents - baseCents), total: money(totalCents) };
 };
+
+const EXEMPT_RATE = 0;
+
+const vatRateFor = (buyer: Buyer | undefined) =>
+  buyer && buyerDocumentRules[buyer.documentType].foreign ? EXEMPT_RATE : IVA.rate;
 
 const amount = (name: string, value: string) => element(name, { currencyID: 'COP' }, value);
 
@@ -152,9 +164,64 @@ const vatTotal = (values: ReturnType<typeof vatIncluded>) =>
       {},
       amount('cbc:TaxableAmount', values.base),
       amount('cbc:TaxAmount', values.vat),
-      element('cac:TaxCategory', {}, element('cbc:Percent', {}, `${IVA.rate}.00`), taxScheme(IVA.id, IVA.name)),
+      element('cac:TaxCategory', {}, element('cbc:Percent', {}, `${values.rate}.00`), taxScheme(IVA.id, IVA.name)),
     ),
   );
+
+interface CustomerIdentity {
+  accountType: string;
+  id: string;
+  name: string;
+  companyIdAttributes: Record<string, string>;
+  email: string | null;
+}
+
+const customerIdentity = (buyer: InvoiceBuyer | undefined): CustomerIdentity => {
+  if (!buyer) {
+    return {
+      accountType: '2',
+      id: FINAL_CONSUMER.id,
+      name: FINAL_CONSUMER.name,
+      companyIdAttributes: { schemeName: FINAL_CONSUMER.schemeName },
+      email: null,
+    };
+  }
+  const rule = buyerDocumentRules[buyer.documentType];
+  const checkDigit: Record<string, string> =
+    buyer.documentType === 'nit' ? { schemeID: nitCheckDigit(buyer.documentNumber) } : {};
+  return {
+    accountType: rule.legalEntity ? '1' : '2',
+    id: buyer.documentNumber,
+    name: buyer.companyName ?? buyer.name,
+    companyIdAttributes: { ...checkDigit, schemeName: rule.dianCode },
+    email: buyer.email,
+  };
+};
+
+const customerParty = (identity: CustomerIdentity) => {
+  const companyId = () => element('cbc:CompanyID', { ...DIAN_AGENCY, ...identity.companyIdAttributes }, identity.id);
+  return element(
+    'cac:AccountingCustomerParty',
+    {},
+    element('cbc:AdditionalAccountID', {}, identity.accountType),
+    element(
+      'cac:Party',
+      {},
+      element('cac:PartyIdentification', {}, element('cbc:ID', identity.companyIdAttributes, identity.id)),
+      element('cac:PartyName', {}, element('cbc:Name', {}, identity.name)),
+      element(
+        'cac:PartyTaxScheme',
+        {},
+        element('cbc:RegistrationName', {}, identity.name),
+        companyId(),
+        element('cbc:TaxLevelCode', {}, FINAL_CONSUMER.taxLevelCode),
+        taxScheme('ZZ', 'No aplica'),
+      ),
+      element('cac:PartyLegalEntity', {}, element('cbc:RegistrationName', {}, identity.name), companyId()),
+      identity.email ? element('cac:Contact', {}, element('cbc:ElectronicMail', {}, identity.email)) : null,
+    ),
+  );
+};
 
 const fileStem = (issuerNit: string, year: string, sequence: number): string =>
   `${issuerNit.padStart(10, '0')}000${year.slice(2)}${sequence.toString(16).padStart(8, '0')}`;
@@ -171,7 +238,8 @@ export const buildElectronicDocument = async (
   const number = `${resolution.prefix}${input.consecutive}`;
   const profileExecutionId = PROFILE_EXECUTION_ID[input.environment];
   const issued = colombiaTime(input.issuedAt);
-  const values = vatIncluded(input.total);
+  const values = vatIncluded(input.total, vatRateFor(input.buyer));
+  const buyer = customerIdentity(input.buyer);
 
   const [cufe, softwareSecurityCode, certificate] = await Promise.all([
     computeDocumentKey({
@@ -182,7 +250,7 @@ export const buildElectronicDocument = async (
       taxAmounts: { iva: values.vat, inc: '0.00', ica: '0.00' },
       payableAmount: values.total,
       issuerNit: issuer.nit,
-      buyerId: FINAL_CONSUMER.id,
+      buyerId: buyer.id,
       secret: resolution.technicalKey,
       profileExecutionId,
     }),
@@ -195,7 +263,7 @@ export const buildElectronicDocument = async (
     `FecFac: ${issued.date}`,
     `HorFac: ${issued.time}`,
     `NitFac: ${issuer.nit}`,
-    `DocAdq: ${FINAL_CONSUMER.id}`,
+    `DocAdq: ${buyer.id}`,
     `ValFac: ${values.base}`,
     `ValIva: ${values.vat}`,
     'ValOtroIm: 0.00',
@@ -285,39 +353,6 @@ export const buildElectronicDocument = async (
     ),
   );
 
-  const finalConsumerId = (name: string) =>
-    element(name, { ...DIAN_AGENCY, schemeName: FINAL_CONSUMER.schemeName }, FINAL_CONSUMER.id);
-
-  const customer = element(
-    'cac:AccountingCustomerParty',
-    {},
-    element('cbc:AdditionalAccountID', {}, '2'),
-    element(
-      'cac:Party',
-      {},
-      element(
-        'cac:PartyIdentification',
-        {},
-        element('cbc:ID', { schemeName: FINAL_CONSUMER.schemeName }, FINAL_CONSUMER.id),
-      ),
-      element('cac:PartyName', {}, element('cbc:Name', {}, FINAL_CONSUMER.name)),
-      element(
-        'cac:PartyTaxScheme',
-        {},
-        element('cbc:RegistrationName', {}, FINAL_CONSUMER.name),
-        finalConsumerId('cbc:CompanyID'),
-        element('cbc:TaxLevelCode', {}, FINAL_CONSUMER.taxLevelCode),
-        taxScheme('ZZ', 'No aplica'),
-      ),
-      element(
-        'cac:PartyLegalEntity',
-        {},
-        element('cbc:RegistrationName', {}, FINAL_CONSUMER.name),
-        finalConsumerId('cbc:CompanyID'),
-      ),
-    ),
-  );
-
   const build = (signature: XmlElement | null): XmlElement =>
     withNamespaces(
       element(
@@ -341,7 +376,7 @@ export const buildElectronicDocument = async (
         element('cbc:DocumentCurrencyCode', {}, 'COP'),
         element('cbc:LineCountNumeric', {}, '1'),
         supplier,
-        customer,
+        customerParty(buyer),
         element(
           'cac:PaymentMeans',
           {},

@@ -258,6 +258,20 @@
           "cop": "Pesos colombianos (COP)",
           "usd": "Dólares (USD)"
         },
+        "billing": {
+          "toggle": "Quiero factura a mi nombre o de mi empresa",
+          "documentType": "Tipo de documento",
+          "documentNumber": "Número de documento",
+          "companyName": "Razón social",
+          "documentTypes": [
+            { "value": "cc", "label": "Cédula de ciudadanía" },
+            { "value": "ce", "label": "Cédula de extranjería" },
+            { "value": "nit", "label": "NIT" },
+            { "value": "passport", "label": "Pasaporte" },
+            { "value": "foreign_id", "label": "Documento de identificación extranjero" },
+            { "value": "foreign_nit", "label": "NIT de otro país" }
+          ]
+        },
         "status": {
           "upcomingTitle": "Próximamente",
           "upcomingBody": "Las inscripciones todavía no abren. Vuelve pronto para reservar tu cupo o escríbenos a team@squai.io y te contamos cuándo abren.",

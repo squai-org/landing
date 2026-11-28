@@ -22,6 +22,7 @@ import type { CheckoutResumeInput, CheckoutSessionInput } from '../schemas/check
 import { parseBody } from '../lib/validate';
 import { checkout, type Currency, type Tax } from '../../config/checkout';
 import { assertOpenAndNotEnrolled, loadProgram, priceIn, type ProgramView } from './program.service';
+import type { Buyer } from '../dian';
 import type { Env, RequestMeta } from '../types';
 
 export interface CheckoutSession {
@@ -51,7 +52,7 @@ const boldKeys = (env: Env) => {
 const openOrder = async (
   env: Env,
   keys: ReturnType<typeof boldKeys>,
-  order: { program: ProgramView; currency: Currency; customerId: number; referralSource: string | null },
+  order: { program: ProgramView; currency: Currency; customerId: number; referralSource: string | null; buyer: Buyer | null },
   meta: RequestMeta
 ): Promise<CheckoutSession> => {
   const { program, currency } = order;
@@ -70,6 +71,7 @@ const openOrder = async (
     sourcePage: meta.sourcePage,
     ipCountry: meta.ipCountry,
     userAgent: meta.userAgent,
+    buyer: order.buyer,
   });
 
   return {
@@ -116,7 +118,7 @@ export const createCheckoutSession = async (
   return openOrder(
     env,
     keys,
-    { program, currency: input.currency, customerId, referralSource: input.referral_source ?? null },
+    { program, currency: input.currency, customerId, referralSource: input.referral_source ?? null, buyer: input.buyer },
     meta
   );
 };
@@ -302,6 +304,7 @@ export const resumeOrder = async (
         currency: previous.currency,
         customerId: previous.customerId,
         referralSource: previous.referralSource,
+        buyer: previous.buyer,
       },
       meta
     ),

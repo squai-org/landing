@@ -311,6 +311,13 @@ export const siteSchema = z.object({
       }),
       button: z.object({ paying: text, retry: text }),
       currency: z.object({ label: text, cop: text, usd: text }),
+      billing: z.object({
+        toggle: text,
+        documentType: text,
+        documentNumber: text,
+        companyName: text,
+        documentTypes: z.array(z.object({ value: z.enum(['cc', 'ce', 'nit', 'passport', 'foreign_id', 'foreign_nit']), label: text })).length(6),
+      }),
       status: z.object({ upcomingTitle: text, upcomingBody: text, closedTitle: text, closedBody: text }),
       resume: z.object({
         checking: text,

@@ -7,6 +7,7 @@ import {
   type DianClient,
   type DianConfig,
   type DianDocumentStatus,
+  type InvoiceBuyer,
 } from '../dian';
 import { publishEvent, type InvoiceStatus } from '../lib/events';
 import {
@@ -81,7 +82,7 @@ const transmit = async (
   env: Env,
   config: DianConfig,
   document: ElectronicDocumentRecord,
-  sale: { total: number; item: { code: string; description: string }; paymentMeansCode: string },
+  sale: { total: number; item: { code: string; description: string }; paymentMeansCode: string; buyer?: InvoiceBuyer },
   outcome: Outcome,
 ): Promise<void> => {
   const certificate = env.DIAN_CERTIFICATE;
@@ -108,6 +109,7 @@ const transmit = async (
       item: sale.item,
       total: sale.total,
       paymentMeansCode: sale.paymentMeansCode,
+      buyer: sale.buyer,
     },
     { certificate, softwareId: config.softwareId, softwarePin },
   );
@@ -211,5 +213,6 @@ export const invoiceApprovedOrder = async (env: Env, orderId: string, now: Date)
     total: order.amount,
     item: { code: order.programCode, description: program?.description ?? order.programCode },
     paymentMeansCode: (order.paymentMethod && invoicePaymentMeans[order.paymentMethod]) || DEFAULT_PAYMENT_MEANS,
+    buyer: order.buyer ? { ...order.buyer, name: order.fullName, email: order.email } : undefined,
   });
 };

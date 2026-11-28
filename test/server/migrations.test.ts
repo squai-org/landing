@@ -97,6 +97,9 @@ describe('0006_customers_orders', () => {
         created_at: '2026-10-01T10:00:00.000Z',
         confirmed_at: '2026-10-01T10:05:00.000Z',
         tax: null,
+        buyer_document_type: null,
+        buyer_document_number: null,
+        buyer_company_name: null,
       },
       {
         id: 9,
@@ -115,6 +118,9 @@ describe('0006_customers_orders', () => {
         created_at: '2026-10-02T10:00:00.000Z',
         confirmed_at: '2026-10-02T10:07:00.000Z',
         tax: null,
+        buyer_document_type: null,
+        buyer_document_number: null,
+        buyer_company_name: null,
       },
     ]);
 
@@ -477,5 +483,42 @@ describe('0011_electronic_documents', () => {
     await expect(
       db().prepare(`INSERT INTO document_sequences (prefix, next_number) VALUES ('SETP', 1)`).run()
     ).rejects.toThrow();
+  });
+});
+
+describe('0012_order_buyer', () => {
+  const insertOrder = (orderId: string, type: string | null, number: string | null, company: string | null) =>
+    db()
+      .prepare(
+        `INSERT INTO orders (order_id, customer_id, program_code, amount, currency, tax,
+           buyer_document_type, buyer_document_number, buyer_company_name)
+         VALUES (?, (SELECT id FROM customers), 'squai-one', 399000, 'COP', 'vat-19', ?, ?, ?)`
+      )
+      .bind(orderId, type, number, company)
+      .run();
+
+  it('conserva las ordenes existentes sin comprador y valida los datos de facturacion nuevos', async () => {
+    await db()
+      .prepare(
+        `INSERT INTO enrollments
+          (order_id, plan_code, status, full_name, email, country_code, phone, phone_e164, amount, currency)
+         VALUES ('squai-one-legacy', 'squai-one', 'approved', 'Ana', 'ana@x.co', '+57', '3001112222', '+573001112222', 399000, 'COP')`
+      )
+      .run();
+    await applyAll();
+
+    const legacy = await db()
+      .prepare(`SELECT buyer_document_type, buyer_document_number, buyer_company_name FROM orders WHERE order_id = 'squai-one-legacy'`)
+      .first();
+    expect(legacy).toEqual({ buyer_document_type: null, buyer_document_number: null, buyer_company_name: null });
+
+    await insertOrder('squai-one-cc', 'cc', '1020304050', null);
+    await insertOrder('squai-one-nit', 'nit', '900373076', 'Empresa de Prueba S.A.S.');
+    await insertOrder('squai-one-pasaporte', 'passport', 'AB123456', null);
+    await expect(insertOrder('squai-one-ti', 'ti', '1020304050', null)).rejects.toThrow();
+    await expect(insertOrder('squai-one-sin-numero', 'cc', null, null)).rejects.toThrow();
+    await expect(insertOrder('squai-one-sin-tipo', null, '1020304050', null)).rejects.toThrow();
+    await expect(insertOrder('squai-one-nit-sin-razon', 'nit', '900373076', null)).rejects.toThrow();
+    await expect(insertOrder('squai-one-cc-con-razon', 'cc', '1020304050', 'Empresa')).rejects.toThrow();
   });
 });
