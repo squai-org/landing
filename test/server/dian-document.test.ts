@@ -10,8 +10,8 @@ import {
   TEST_CERTIFICATE_PEM,
   TEST_CERTIFICATE_SERIAL,
   TEST_CERTIFICATE_SHA256,
-  TEST_PUBLIC_KEY_PEM,
 } from '../fixtures/dian-certificate';
+import { between, verifyEnvelopedSignature } from '../fixtures/dian-signature';
 
 const credentials: DianCredentials = {
   certificate: TEST_CERTIFICATE_PEM,
@@ -53,18 +53,12 @@ const invoice: InvoiceInput = {
   paymentMeansCode: '48',
 };
 
-const between = (xml: string, open: string, close: string): string => {
-  const start = xml.indexOf(open);
-  const end = xml.indexOf(close, start);
-  if (start < 0 || end < 0) throw new Error(`No se encontro ${open}`);
-  return xml.slice(start, end + close.length);
-};
-
 describe('factura de consumidor final', () => {
   it('calcula el CUFE con los valores de la factura y la clave tecnica', async () => {
     const document = await buildElectronicDocument(invoice, credentials);
 
     expect(document.number).toBe('SETP990000001');
+    expect(document.issueDate).toBe('2026-11-27');
     expect(document.cufe).toBe(
       'ac60003ef05cdb88d41d342e96b81490e11836578821ef239a6b9464f87e0d4c768e0c1ee60e9078831a8d5d6d922a63',
     );
@@ -83,51 +77,16 @@ describe('factura de consumidor final', () => {
 
   it('firma con XAdES-EPES verificable con la llave publica del certificado', async () => {
     const { xml } = await buildElectronicDocument(invoice, credentials);
-    const body = xml.replace(/^<\?xml[^>]*\?>/, '');
-    const rootNamespaces = (/^<Invoice ([^>]*?) xsi:schemaLocation=/.exec(body)?.[1] ?? '').trim();
-    const inScope = (fragment: string, tag: string) => fragment.replace(`<${tag}`, `<${tag} ${rootNamespaces}`);
-    const digest = async (text: string) =>
-      btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))));
-    const digestValues = [...between(xml, '<ds:SignedInfo>', '</ds:SignedInfo>').matchAll(/<ds:DigestValue>([^<]+)</g)].map(
-      (match) => match[1],
-    );
+    const signature = await verifyEnvelopedSignature(xml, 'Invoice');
 
-    const signature = between(body, '<ds:Signature ', '</ds:Signature>');
-    const keyInfo = between(body, '<ds:KeyInfo ', '</ds:KeyInfo>');
-    const signedProperties = between(body, '<xades:SignedProperties ', '</xades:SignedProperties>');
-    const signedInfo = between(body, '<ds:SignedInfo>', '</ds:SignedInfo>');
-
-    expect(rootNamespaces).toMatch(/^xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2" xmlns:cac=/);
-    expect(body).not.toContain('/>');
-    expect(digestValues).toEqual([
-      await digest(body.replace(signature, '')),
-      await digest(inScope(keyInfo, 'ds:KeyInfo')),
-      await digest(inScope(signedProperties, 'xades:SignedProperties')),
-    ]);
-
-    const publicKey = await crypto.subtle.importKey(
-      'spki',
-      Uint8Array.from(atob(TEST_PUBLIC_KEY_PEM.replace(/-----[A-Z ]+-----|\s/g, '')), (char) => char.charCodeAt(0)),
-      { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
-      false,
-      ['verify'],
-    );
-    const signatureValue = Uint8Array.from(atob(/<ds:SignatureValue[^>]*>([^<]+)</.exec(xml)?.[1] ?? ''), (char) =>
-      char.charCodeAt(0),
-    );
-
-    expect(
-      await crypto.subtle.verify(
-        'RSASSA-PKCS1-v1_5',
-        publicKey,
-        signatureValue,
-        new TextEncoder().encode(inScope(signedInfo, 'ds:SignedInfo')),
-      ),
-    ).toBe(true);
-    expect(signedProperties).toContain(`<ds:X509IssuerName>${TEST_CERTIFICATE_ISSUER}</ds:X509IssuerName>`);
-    expect(signedProperties).toContain(`<ds:X509SerialNumber>${TEST_CERTIFICATE_SERIAL}</ds:X509SerialNumber>`);
-    expect(signedProperties).toContain(`<ds:DigestValue>${TEST_CERTIFICATE_SHA256}</ds:DigestValue>`);
-    expect(signedProperties).toContain('<xades:SigningTime>2026-11-27T10:15:30-05:00</xades:SigningTime>');
+    expect(signature.rootNamespaces).toMatch(/^xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2" xmlns:cac=/);
+    expect(signature.body).not.toContain('/>');
+    expect(signature.digestValues).toEqual(signature.expectedDigests);
+    expect(signature.signatureValid).toBe(true);
+    expect(signature.signedProperties).toContain(`<ds:X509IssuerName>${TEST_CERTIFICATE_ISSUER}</ds:X509IssuerName>`);
+    expect(signature.signedProperties).toContain(`<ds:X509SerialNumber>${TEST_CERTIFICATE_SERIAL}</ds:X509SerialNumber>`);
+    expect(signature.signedProperties).toContain(`<ds:DigestValue>${TEST_CERTIFICATE_SHA256}</ds:DigestValue>`);
+    expect(signature.signedProperties).toContain('<xades:SigningTime>2026-11-27T10:15:30-05:00</xades:SigningTime>');
   });
 
   it('trae los elementos obligatorios de consumidor final con IVA 19 % discriminado', async () => {
