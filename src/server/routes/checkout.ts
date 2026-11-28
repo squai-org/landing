@@ -5,11 +5,15 @@ import { parseBody } from '../lib/validate';
 import { checkoutResumeSchema, checkoutSessionSchema } from '../schemas/checkout.schema';
 import { confirmOrder, createCheckoutSession, handleBoldWebhook, resumeOrder } from '../services/checkout.service';
 import { sendConfirmation } from '../services/email.service';
+import { invoiceApprovedOrder } from '../services/invoice.service';
 import { loadProgram } from '../services/program.service';
 import type { AppBindings } from '../types';
 
-const confirmInBackground = (c: Context<AppBindings>) => (orderId: string) =>
-  defer(c)(sendConfirmation(c.env, orderId, new Date()));
+const confirmInBackground = (c: Context<AppBindings>) => (orderId: string) => {
+  const now = new Date();
+  defer(c)(sendConfirmation(c.env, orderId, now));
+  defer(c)(invoiceApprovedOrder(c.env, orderId, now));
+};
 
 export const checkoutRoute = new Hono<AppBindings>()
   .get('/program/:code', async (c) => {
