@@ -42,7 +42,7 @@ Cuando el resumen muestra los 50 aceptados, el estado del set se revisa en el po
 
 La alerta `invoice.alert` con motivo `voided_invoiced` sale cuando Bold anula (`VOID_APPROVED`) una venta que ya tenía factura. No hay nota crédito automática: se emite a mano con este procedimiento.
 
-1. **Reunir los datos de la factura anulada**: número (por ejemplo `SQ1001`), CUFE, fecha de emisión (`AAAA-MM-DD`) y total en COP con IVA incluido. Salen del evento de la alerta en Workers Logs y del registro del documento; la fecha y el total también se ven en el catálogo de la DIAN consultando el CUFE.
+1. **Reunir los datos de la factura anulada**: número (por ejemplo `SQ1001`), CUFE, fecha de emisión (`AAAA-MM-DD`) y total en COP con IVA incluido. Salen de la fila de la factura en la tabla `electronic_documents` de D1 (`prefix` + `number`, `cufe`, `issued_at`) y del total de la Orden. `issued_at` está en UTC: la fecha de emisión es la de Colombia (UTC−5), así que una factura emitida después de las 19:00 de Colombia queda con `issued_at` del día siguiente. La fecha y el total también se ven en el catálogo de la DIAN consultando el CUFE.
 2. **Elegir el consecutivo de la nota**: el siguiente número libre del prefijo de notas crédito (por defecto `NC`). El script no guarda las notas en D1, así que se lleva el registro de las notas emitidas fuera del sistema y se toma el siguiente.
 3. **Cargar las variables de entorno de producción** (ver arriba). `DIAN_CONFIG` de producción no trae `testSetId`, y por eso la nota sale por `SendBillSync` al ambiente de producción.
 4. **Emitir la nota**:
