@@ -90,3 +90,43 @@ export const recordDocumentState = async (
     .bind(id, state.status, state.cufe ?? null, state.trackId ?? null, errors, state.countsAttempt ? 1 : 0, now.toISOString())
     .run();
 };
+
+const RETRY_SQL = `
+  SELECT id, order_id AS orderId, kind, prefix, number, cufe, status, track_id AS trackId,
+         attempts, issued_at AS issuedAt
+  FROM electronic_documents
+  WHERE kind = 'invoice'
+    AND status IN ('pending', 'sent')
+    AND prefix = ?1
+    AND updated_at <= ?2
+  ORDER BY issued_at
+  LIMIT ?3
+`;
+
+export const findDocumentsToRetry = async (
+  db: D1Database,
+  filter: { prefix: string; untouchedSince: Date; limit: number },
+): Promise<ElectronicDocumentRecord[]> =>
+  (
+    await db
+      .prepare(RETRY_SQL)
+      .bind(filter.prefix, filter.untouchedSince.toISOString(), filter.limit)
+      .all<ElectronicDocumentRecord>()
+  ).results;
+
+const CLAIM_STUCK_SQL = `
+  UPDATE electronic_documents
+  SET stuck_alerted_at = ?2
+  WHERE status IN ('pending', 'sent')
+    AND issued_at <= ?1
+    AND stuck_alerted_at IS NULL
+  RETURNING order_id AS orderId, kind, prefix, number, cufe, status
+`;
+
+export const claimStuckDocuments = async (db: D1Database, issuedBefore: Date, now: Date) =>
+  (
+    await db
+      .prepare(CLAIM_STUCK_SQL)
+      .bind(issuedBefore.toISOString(), now.toISOString())
+      .all<Pick<ElectronicDocumentRecord, 'orderId' | 'kind' | 'prefix' | 'number' | 'cufe' | 'status'>>()
+  ).results;

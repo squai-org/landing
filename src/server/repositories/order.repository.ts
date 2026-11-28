@@ -80,19 +80,24 @@ const APPLY_SQL = `
       END
   WHERE order_id = ?1
     AND (status <> 'approved' OR ?2 = 'voided')
+    AND NOT (status = 'voided' AND ?2 = 'voided')
 `;
+
+export type OrderTransition = 'approved' | 'voided';
 
 export const applyOrderPayment = async (
   db: D1Database,
   orderId: string,
   payment: { status: OrderStatus; transactionId?: string | null; paymentMethod?: string | null }
-): Promise<{ becameApproved: boolean }> => {
+): Promise<{ transition: OrderTransition | null }> => {
   const { meta } = await db
     .prepare(APPLY_SQL)
     .bind(orderId, payment.status, payment.transactionId ?? null, payment.paymentMethod ?? null)
     .run();
 
-  return { becameApproved: payment.status === 'approved' && meta.changes > 0 };
+  const changed = meta.changes > 0;
+  if (changed && (payment.status === 'approved' || payment.status === 'voided')) return { transition: payment.status };
+  return { transition: null };
 };
 
 const ENROLLED_SQL = `
