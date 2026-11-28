@@ -437,3 +437,45 @@ describe('0010_tracking_views', () => {
     expect(seats).toEqual({ capacity: 30, approved_orders: 1, seats_left: 29 });
   });
 });
+describe('0011_electronic_documents', () => {
+  it('guarda un documento por orden y tipo, con numero unico por prefijo y estados validos', async () => {
+    await applyAll();
+    await db().batch([
+      db().prepare(
+        `INSERT INTO customers (email, full_name, country_code, phone, phone_e164)
+         VALUES ('ana@x.co', 'Ana', '+57', '3001112222', '+573001112222')`
+      ),
+      db().prepare(
+        `INSERT INTO orders (order_id, customer_id, program_code, amount, currency, tax)
+         SELECT order_id, (SELECT id FROM customers), 'squai-one', 399000, 'COP', 'vat-19'
+         FROM (SELECT 'squai-one-a' AS order_id UNION ALL SELECT 'squai-one-b')`
+      ),
+    ]);
+    const insert = (orderId: string, kind: string, number: number, status = 'pending') =>
+      db()
+        .prepare(
+          `INSERT INTO electronic_documents (order_id, kind, prefix, number, status, issued_at)
+           VALUES (?, ?, 'SETP', ?, ?, '2026-11-27T15:00:00.000Z')`
+        )
+        .bind(orderId, kind, number, status)
+        .run();
+
+    await insert('squai-one-a', 'invoice', 990000000);
+    await expect(insert('squai-one-a', 'invoice', 990000001)).rejects.toThrow();
+    await expect(insert('squai-one-b', 'invoice', 990000000)).rejects.toThrow();
+    await expect(insert('squai-one-b', 'invoice', 990000001, 'lost')).rejects.toThrow();
+    await expect(insert('squai-one-b', 'debit_note', 990000001)).rejects.toThrow();
+    await expect(insert('squai-one-x', 'invoice', 990000002)).rejects.toThrow();
+    await insert('squai-one-a', 'credit_note', 990000003);
+
+    const document = await db()
+      .prepare(`SELECT status, attempts, cufe, track_id FROM electronic_documents WHERE kind = 'invoice'`)
+      .first();
+    expect(document).toEqual({ status: 'pending', attempts: 0, cufe: null, track_id: null });
+
+    await db().prepare(`INSERT INTO document_sequences (prefix, next_number) VALUES ('SETP', 990000000)`).run();
+    await expect(
+      db().prepare(`INSERT INTO document_sequences (prefix, next_number) VALUES ('SETP', 1)`).run()
+    ).rejects.toThrow();
+  });
+});

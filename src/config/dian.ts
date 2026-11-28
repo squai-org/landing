@@ -12,3 +12,16 @@ export const dianIssuer = {
     countryName: 'Colombia',
   },
 };
+
+export const invoicePolling = {
+  attempts: 6,
+  intervalMs: 2000,
+};
+
+export const invoicePaymentMeans: Record<string, string> = {
+  CREDIT_CARD: '48',
+  DEBIT_CARD: '49',
+  PSE: '47',
+};
+
+export const DEFAULT_PAYMENT_MEANS = 'ZZZ';
