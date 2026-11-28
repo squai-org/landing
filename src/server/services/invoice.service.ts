@@ -1,4 +1,5 @@
 import { DEFAULT_PAYMENT_MEANS, dianIssuer, invoicePaymentMeans, invoicePolling, invoiceRetry } from '../../config/dian';
+import type { Currency } from '../../config/checkout';
 import {
   buildElectronicDocument,
   createDianClient,
@@ -7,8 +8,10 @@ import {
   type DianClient,
   type DianConfig,
   type DianDocumentStatus,
+  type ExchangeRate,
 } from '../dian';
 import { publishEvent, type InvoiceStatus } from '../lib/events';
+import { fetchTrm } from '../lib/trm';
 import {
   claimDocument,
   claimStuckDocuments,
@@ -81,10 +84,18 @@ const pollTestSet = async (dian: DianClient, trackId: string) => {
 };
 
 interface Sale {
-  total: number;
+  amount: number;
+  currency: Currency;
   item: { code: string; description: string };
   paymentMeansCode: string;
 }
+
+const priceInCop = async (sale: Sale, issuedAt: Date): Promise<{ total: number; exchangeRate?: ExchangeRate }> => {
+  if (sale.currency === 'COP') return { total: sale.amount };
+  const trm = await fetchTrm(colombiaDate(issuedAt));
+  const totalCents = Math.round((Math.round(sale.amount * 100) * Math.round(trm.rate * 100)) / 100);
+  return { total: totalCents / 100, exchangeRate: { targetCurrency: sale.currency, rate: trm.rate, date: trm.date } };
+};
 
 const transmit = async (
   env: Env,
@@ -110,11 +121,13 @@ const transmit = async (
     }
   }
 
+  const issuedAt = new Date(document.issuedAt);
+  const pricing = await priceInCop(sale, issuedAt);
   const built = await buildElectronicDocument(
     {
       environment: config.environment,
       consecutive: document.number,
-      issuedAt: new Date(document.issuedAt),
+      issuedAt,
       fileSequence: document.number,
       resolution: config.resolution,
       issuer: {
@@ -125,7 +138,8 @@ const transmit = async (
         address: { ...dianIssuer.location, line: config.issuerAddress },
       },
       item: sale.item,
-      total: sale.total,
+      total: pricing.total,
+      exchangeRate: pricing.exchangeRate,
       paymentMeansCode: sale.paymentMeansCode,
     },
     { certificate, softwareId: config.softwareId, softwarePin },
@@ -195,12 +209,11 @@ const attemptDocument = async (
 
 type InvoicedOrder = NonNullable<Awaited<ReturnType<typeof findOrderByOrderId>>>;
 
-const saleOf = async (env: Env, order: InvoicedOrder): Promise<Sale | null> => {
-  if (order.currency !== 'COP') return null;
-
+const saleOf = async (env: Env, order: InvoicedOrder): Promise<Sale> => {
   const program = await findProgram(env.DB, order.programCode);
   return {
-    total: order.amount,
+    amount: order.amount,
+    currency: order.currency,
     item: { code: order.programCode, description: program?.description ?? order.programCode },
     paymentMeansCode: (order.paymentMethod && invoicePaymentMeans[order.paymentMethod]) || DEFAULT_PAYMENT_MEANS,
   };
@@ -232,13 +245,7 @@ export const invoiceApprovedOrder = async (env: Env, orderId: string, now: Date)
   }
   if (document.status !== 'pending') return;
 
-  const sale = await saleOf(env, order);
-  if (!sale) {
-    publishEvent({ event: 'invoice.deferred', orderId, number: documentNumber(document), reason: 'unsupported_currency' });
-    return;
-  }
-
-  await attemptDocument(env, config, document, sale);
+  await attemptDocument(env, config, document, await saleOf(env, order));
 };
 
 const MINUTE_MS = 60 * 1000;
@@ -258,10 +265,9 @@ const retryDocuments = async (env: Env, now: Date): Promise<void> => {
   for (const document of candidates) {
     try {
       const order = await findOrderByOrderId(env.DB, document.orderId);
-      const sale = order && (await saleOf(env, order));
-      if (!sale) continue;
+      if (!order) continue;
 
-      await attemptDocument(env, config, document, sale);
+      await attemptDocument(env, config, document, await saleOf(env, order));
     } catch (error) {
       console.error(`El cron no pudo reintentar la factura de ${document.orderId}:`, error);
     }

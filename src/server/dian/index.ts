@@ -6,6 +6,7 @@ export {
   type DianEnvironment,
   type ElectronicDocument,
   type ElectronicNote,
+  type ExchangeRate,
   type InvoiceInput,
   type InvoiceReference,
   type Issuer,
