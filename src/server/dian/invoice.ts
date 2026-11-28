@@ -34,12 +34,11 @@ export interface Issuer {
   address: IssuerAddress;
 }
 
-export interface InvoiceInput {
+interface DocumentInput {
   environment: DianEnvironment;
   consecutive: number;
   issuedAt: Date;
   fileSequence: number;
-  resolution: Resolution;
   issuer: Issuer;
   item: { code: string; description: string };
   total: number;
@@ -53,21 +52,92 @@ export interface ExchangeRate {
   date: string;
 }
 
+export interface InvoiceInput extends DocumentInput {
+  resolution: Resolution;
+}
+
+export interface InvoiceReference {
+  number: string;
+  cufe: string;
+  issueDate: string;
+}
+
+export interface NoteInput extends DocumentInput {
+  prefix: string;
+  invoice: InvoiceReference;
+  description: string;
+}
+
 export interface DianCredentials {
   certificate: string;
   softwareId: string;
   softwarePin: string;
 }
 
-export interface ElectronicDocument {
+interface SignedDocument {
   number: string;
-  cufe: string;
+  issueDate: string;
   softwareSecurityCode: string;
   xml: string;
   xmlFileName: string;
   zip: Uint8Array;
   zipFileName: string;
 }
+
+export interface ElectronicDocument extends SignedDocument {
+  cufe: string;
+}
+
+export interface ElectronicNote extends SignedDocument {
+  cude: string;
+}
+
+interface DocumentKind {
+  root: string;
+  customizationId: string;
+  profileId: string;
+  keyName: 'CUFE' | 'CUDE';
+  filePrefix: string;
+  monetaryTotal: string;
+  line: string;
+  quantity: string;
+}
+
+const INVOICE: DocumentKind = {
+  root: 'Invoice',
+  customizationId: '10',
+  profileId: 'DIAN 2.1: Factura Electrónica de Venta',
+  keyName: 'CUFE',
+  filePrefix: 'fv',
+  monetaryTotal: 'cac:LegalMonetaryTotal',
+  line: 'cac:InvoiceLine',
+  quantity: 'cbc:InvoicedQuantity',
+};
+
+const CREDIT_NOTE: DocumentKind = {
+  root: 'CreditNote',
+  customizationId: '20',
+  profileId: 'DIAN 2.1: Nota Crédito de Factura Electrónica de Venta',
+  keyName: 'CUDE',
+  filePrefix: 'nc',
+  monetaryTotal: 'cac:LegalMonetaryTotal',
+  line: 'cac:CreditNoteLine',
+  quantity: 'cbc:CreditedQuantity',
+};
+
+const DEBIT_NOTE: DocumentKind = {
+  root: 'DebitNote',
+  customizationId: '30',
+  profileId: 'DIAN 2.1: Nota Débito de Factura Electrónica de Venta',
+  keyName: 'CUDE',
+  filePrefix: 'nd',
+  monetaryTotal: 'cac:RequestedMonetaryTotal',
+  line: 'cac:DebitNoteLine',
+  quantity: 'cbc:DebitedQuantity',
+};
+
+const CREDIT_NOTE_ANNULMENT = '2';
+const DEBIT_NOTE_VALUE_CHANGE = '3';
 
 const PROFILE_EXECUTION_ID: Record<DianEnvironment, string> = { production: '1', test: '2' };
 
@@ -82,8 +152,7 @@ const NIT_SCHEME = '31';
 const FINAL_CONSUMER = { id: '222222222222', name: 'consumidor final', schemeName: '13', taxLevelCode: 'R-99-PN' };
 const IVA = { id: '01', name: 'IVA', rate: 19 };
 
-const NAMESPACES = {
-  '': 'urn:oasis:names:specification:ubl:schema:xsd:Invoice-2',
+const UBL_NAMESPACES = {
   cac: 'urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2',
   cbc: 'urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2',
   ds: 'http://www.w3.org/2000/09/xmldsig#',
@@ -94,8 +163,10 @@ const NAMESPACES = {
   xsi: 'http://www.w3.org/2001/XMLSchema-instance',
 };
 
-const SCHEMA_LOCATION =
-  'urn:oasis:names:specification:ubl:schema:xsd:Invoice-2 http://docs.oasis-open.org/ubl/os-UBL-2.1/xsd/maindoc/UBL-Invoice-2.1.xsd';
+const rootNamespace = (root: string) => `urn:oasis:names:specification:ubl:schema:xsd:${root}-2`;
+
+const schemaLocation = (root: string) =>
+  `${rootNamespace(root)} http://docs.oasis-open.org/ubl/os-UBL-2.1/xsd/maindoc/UBL-${root}-2.1.xsd`;
 
 const COLOMBIA_OFFSET_MS = -5 * 60 * 60 * 1000;
 
@@ -178,21 +249,28 @@ const paymentExchangeRate = (exchangeRate: ExchangeRate) =>
 const fileStem =(issuerNit: string, year: string, sequence: number): string =>
   `${issuerNit.padStart(10, '0')}000${year.slice(2)}${sequence.toString(16).padStart(8, '0')}`;
 
-export const buildElectronicDocument = async (
-  input: InvoiceInput,
-  credentials: DianCredentials,
-): Promise<ElectronicDocument> => {
-  const { resolution, issuer } = input;
-  if (input.consecutive < resolution.from || input.consecutive > resolution.to) {
-    throw new Error('El consecutivo esta fuera del rango de la resolucion');
-  }
+interface DocumentContent {
+  number: string;
+  secret: string;
+  registrationPrefix: string;
+  invoiceControl: XmlElement | null;
+  typeCode: XmlElement | null;
+  references: XmlElement[];
+}
 
-  const number = `${resolution.prefix}${input.consecutive}`;
+const signDocument = async (
+  kind: DocumentKind,
+  input: DocumentInput,
+  content: DocumentContent,
+  credentials: DianCredentials,
+): Promise<SignedDocument & { key: string }> => {
+  const { issuer } = input;
+  const { number } = content;
   const profileExecutionId = PROFILE_EXECUTION_ID[input.environment];
   const issued = colombiaTime(input.issuedAt);
   const values = vatIncluded(input.total);
 
-  const [cufe, softwareSecurityCode, certificate] = await Promise.all([
+  const [key, softwareSecurityCode, certificate] = await Promise.all([
     computeDocumentKey({
       number,
       issueDate: issued.date,
@@ -202,7 +280,7 @@ export const buildElectronicDocument = async (
       payableAmount: values.total,
       issuerNit: issuer.nit,
       buyerId: FINAL_CONSUMER.id,
-      secret: resolution.technicalKey,
+      secret: content.secret,
       profileExecutionId,
     }),
     computeSoftwareSecurityCode(credentials.softwareId, credentials.softwarePin, number),
@@ -219,31 +297,14 @@ export const buildElectronicDocument = async (
     `ValIva: ${values.vat}`,
     'ValOtroIm: 0.00',
     `ValTolFac: ${values.total}`,
-    `CUFE: ${cufe}`,
-    `QRCode: ${CATALOG_URL[input.environment]}${cufe}`,
+    `${kind.keyName}: ${key}`,
+    `QRCode: ${CATALOG_URL[input.environment]}${key}`,
   ].join('\n');
 
   const dianExtensions = element(
     'sts:DianExtensions',
     {},
-    element(
-      'sts:InvoiceControl',
-      {},
-      element('sts:InvoiceAuthorization', {}, resolution.number),
-      element(
-        'sts:AuthorizationPeriod',
-        {},
-        element('cbc:StartDate', {}, resolution.validFrom),
-        element('cbc:EndDate', {}, resolution.validTo),
-      ),
-      element(
-        'sts:AuthorizedInvoices',
-        {},
-        element('sts:Prefix', {}, resolution.prefix),
-        element('sts:From', {}, String(resolution.from)),
-        element('sts:To', {}, String(resolution.to)),
-      ),
-    ),
+    content.invoiceControl,
     element(
       'sts:InvoiceSource',
       {},
@@ -299,7 +360,7 @@ export const buildElectronicDocument = async (
         {},
         element('cbc:RegistrationName', {}, issuer.name),
         nitCompanyId(issuer.nit, issuer.dv),
-        element('cac:CorporateRegistrationScheme', {}, element('cbc:ID', {}, resolution.prefix)),
+        element('cac:CorporateRegistrationScheme', {}, element('cbc:ID', {}, content.registrationPrefix)),
       ),
     ),
   );
@@ -340,8 +401,8 @@ export const buildElectronicDocument = async (
   const build = (signature: XmlElement | null): XmlElement =>
     withNamespaces(
       element(
-        'Invoice',
-        { 'xsi:schemaLocation': SCHEMA_LOCATION },
+        kind.root,
+        { 'xsi:schemaLocation': schemaLocation(kind.root) },
         element(
           'ext:UBLExtensions',
           {},
@@ -349,16 +410,17 @@ export const buildElectronicDocument = async (
           element('ext:UBLExtension', {}, element('ext:ExtensionContent', {}, signature)),
         ),
         element('cbc:UBLVersionID', {}, 'UBL 2.1'),
-        element('cbc:CustomizationID', {}, '10'),
-        element('cbc:ProfileID', {}, 'DIAN 2.1: Factura Electrónica de Venta'),
+        element('cbc:CustomizationID', {}, kind.customizationId),
+        element('cbc:ProfileID', {}, kind.profileId),
         element('cbc:ProfileExecutionID', {}, profileExecutionId),
         element('cbc:ID', {}, number),
-        element('cbc:UUID', { schemeID: profileExecutionId, schemeName: 'CUFE-SHA384' }, cufe),
+        element('cbc:UUID', { schemeID: profileExecutionId, schemeName: `${kind.keyName}-SHA384` }, key),
         element('cbc:IssueDate', {}, issued.date),
         element('cbc:IssueTime', {}, issued.time),
-        element('cbc:InvoiceTypeCode', {}, '01'),
+        content.typeCode,
         element('cbc:DocumentCurrencyCode', {}, 'COP'),
         element('cbc:LineCountNumeric', {}, '1'),
+        ...content.references,
         supplier,
         customer,
         element(
@@ -370,7 +432,7 @@ export const buildElectronicDocument = async (
         input.exchangeRate ? paymentExchangeRate(input.exchangeRate) : null,
         vatTotal(values),
         element(
-          'cac:LegalMonetaryTotal',
+          kind.monetaryTotal,
           {},
           amount('cbc:LineExtensionAmount', values.base),
           amount('cbc:TaxExclusiveAmount', values.base),
@@ -378,10 +440,10 @@ export const buildElectronicDocument = async (
           amount('cbc:PayableAmount', values.total),
         ),
         element(
-          'cac:InvoiceLine',
+          kind.line,
           {},
           element('cbc:ID', {}, '1'),
-          element('cbc:InvoicedQuantity', { unitCode: '94' }, '1.000000'),
+          element(kind.quantity, { unitCode: '94' }, '1.000000'),
           amount('cbc:LineExtensionAmount', values.base),
           vatTotal(values),
           element(
@@ -398,21 +460,22 @@ export const buildElectronicDocument = async (
           ),
         ),
       ),
-      NAMESPACES,
+      { '': rootNamespace(kind.root), ...UBL_NAMESPACES },
     );
 
   const signed = await signEnveloped(build, certificate, {
-    id: `xmldsig-${cufe.slice(0, 32)}`,
+    id: `xmldsig-${key.slice(0, 32)}`,
     signingTime: `${issued.date}T${issued.time}`,
   });
 
   const xml = xmlDocument(signed);
   const stem = fileStem(issuer.nit, issued.date.slice(0, 4), input.fileSequence);
-  const xmlFileName = `fv${stem}.xml`;
+  const xmlFileName = `${kind.filePrefix}${stem}.xml`;
 
   return {
     number,
-    cufe,
+    issueDate: issued.date,
+    key,
     softwareSecurityCode,
     xml,
     xmlFileName,
@@ -420,3 +483,100 @@ export const buildElectronicDocument = async (
     zipFileName: `z${stem}.zip`,
   };
 };
+
+export const buildElectronicDocument = async (
+  input: InvoiceInput,
+  credentials: DianCredentials,
+): Promise<ElectronicDocument> => {
+  const { resolution } = input;
+  if (input.consecutive < resolution.from || input.consecutive > resolution.to) {
+    throw new Error('El consecutivo esta fuera del rango de la resolucion');
+  }
+
+  const invoiceControl = element(
+    'sts:InvoiceControl',
+    {},
+    element('sts:InvoiceAuthorization', {}, resolution.number),
+    element(
+      'sts:AuthorizationPeriod',
+      {},
+      element('cbc:StartDate', {}, resolution.validFrom),
+      element('cbc:EndDate', {}, resolution.validTo),
+    ),
+    element(
+      'sts:AuthorizedInvoices',
+      {},
+      element('sts:Prefix', {}, resolution.prefix),
+      element('sts:From', {}, String(resolution.from)),
+      element('sts:To', {}, String(resolution.to)),
+    ),
+  );
+
+  const { key, ...document } = await signDocument(
+    INVOICE,
+    input,
+    {
+      number: `${resolution.prefix}${input.consecutive}`,
+      secret: resolution.technicalKey,
+      registrationPrefix: resolution.prefix,
+      invoiceControl,
+      typeCode: element('cbc:InvoiceTypeCode', {}, '01'),
+      references: [],
+    },
+    credentials,
+  );
+  return { ...document, cufe: key };
+};
+
+const noteReferences = (input: NoteInput, responseCode: string): XmlElement[] => [
+  element(
+    'cac:DiscrepancyResponse',
+    {},
+    element('cbc:ResponseCode', {}, responseCode),
+    element('cbc:Description', {}, input.description),
+  ),
+  element(
+    'cac:BillingReference',
+    {},
+    element(
+      'cac:InvoiceDocumentReference',
+      {},
+      element('cbc:ID', {}, input.invoice.number),
+      element('cbc:UUID', { schemeName: 'CUFE-SHA384' }, input.invoice.cufe),
+      element('cbc:IssueDate', {}, input.invoice.issueDate),
+    ),
+  ),
+];
+
+const signNote = async (
+  kind: DocumentKind,
+  input: NoteInput,
+  typeCode: XmlElement | null,
+  responseCode: string,
+  credentials: DianCredentials,
+): Promise<ElectronicNote> => {
+  if (!Number.isSafeInteger(input.consecutive) || input.consecutive <= 0) {
+    throw new Error('El consecutivo de la nota debe ser un entero positivo');
+  }
+  const { key, ...document } = await signDocument(
+    kind,
+    input,
+    {
+      number: `${input.prefix}${input.consecutive}`,
+      secret: credentials.softwarePin,
+      registrationPrefix: input.prefix,
+      invoiceControl: null,
+      typeCode,
+      references: noteReferences(input, responseCode),
+    },
+    credentials,
+  );
+  return { ...document, cude: key };
+};
+
+export const buildCreditNote = (input: NoteInput, credentials: DianCredentials): Promise<ElectronicNote> =>
+  signNote(CREDIT_NOTE, input, element('cbc:CreditNoteTypeCode', {}, '91'), CREDIT_NOTE_ANNULMENT, credentials);
+
+export const buildDebitNote = (input: NoteInput, credentials: DianCredentials): Promise<ElectronicNote> =>
+  signNote(DEBIT_NOTE, input, null, DEBIT_NOTE_VALUE_CHANGE, credentials);
+
