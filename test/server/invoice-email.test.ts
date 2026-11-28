@@ -65,6 +65,8 @@ const unzip = async (zip: Uint8Array) => {
 const envelope = (method: string, inner: string) =>
   `<s:Envelope xmlns:s="http://www.w3.org/2003/05/soap-envelope"><s:Body><${method}Response xmlns="${WCF_NS}"><${method}Result xmlns:b="http://schemas.datacontract.org/2004/07/DianResponse" xmlns:i="http://www.w3.org/2001/XMLSchema-instance">${inner}</${method}Result></${method}Response></s:Body></s:Envelope>`;
 
+const processing = `<b:ErrorMessage/><b:IsValid>false</b:IsValid><b:StatusCode>98</b:StatusCode><b:StatusDescription>En proceso de validacion</b:StatusDescription>`;
+
 const accepted = `<b:ErrorMessage/><b:IsValid>true</b:IsValid><b:StatusCode>00</b:StatusCode><b:StatusDescription>Procesado Correctamente.</b:StatusDescription><b:XmlBase64Bytes>${base64(new TextEncoder().encode(APPLICATION_RESPONSE))}</b:XmlBase64Bytes>`;
 
 const soapMethod = (init: RequestInit | undefined) =>
@@ -74,6 +76,7 @@ interface Outbound {
   holdDianUntilConfirmation?: boolean;
   brevo?: (message: BrevoMessage, sent: BrevoMessage[]) => Response;
   invoiceXmlMissing?: boolean;
+  dianProcessingInline?: boolean;
 }
 
 interface BrevoMessage {
@@ -114,7 +117,10 @@ const mockOutbound = (options: Outbound = {}) => {
         sentInvoiceXml = new TextDecoder().decode(file?.bytes);
         return new Response(envelope(method, '<b:ErrorMessageList i:nil="true"/><b:ZipKey>zip-key-1</b:ZipKey>'));
       }
-      if (method === 'GetStatusZip') return new Response(envelope(method, `<b:DianResponse>${accepted}</b:DianResponse>`));
+      if (method === 'GetStatusZip') {
+        const state = options.dianProcessingInline ? processing : accepted;
+        return new Response(envelope(method, `<b:DianResponse>${state}</b:DianResponse>`));
+      }
       if (method === 'GetStatus') return new Response(envelope(method, accepted));
       if (method === 'GetXmlByDocumentKey') {
         return new Response(
@@ -277,6 +283,23 @@ describe('factura adjunta en la confirmacion', () => {
     expect(await emailRows()).toMatchObject([
       { kind: 'confirmation', status: 'sent' },
       { kind: 'invoice', status: 'sent', attempts: 2 },
+    ]);
+  });
+
+  it('si la DIAN acepta la factura en un reintento del cron, la factura llega en un segundo correo', async () => {
+    const outbound = mockOutbound({ dianProcessingInline: true });
+
+    await postWebhook();
+    expect(outbound.brevo.map((message) => [message.tags[0], message.attachment])).toEqual([['confirmation', undefined]]);
+
+    await env.DB.prepare(`UPDATE electronic_documents SET updated_at = '2026-01-01T00:00:00.000Z'`).run();
+    await runCron();
+
+    expect(outbound.brevo.map((message) => message.tags[0])).toEqual(['confirmation', 'invoice']);
+    expect(outbound.brevo[1]?.attachment).toHaveLength(1);
+    expect(await emailRows()).toMatchObject([
+      { kind: 'confirmation', status: 'sent', includes_invoice: 0 },
+      { kind: 'invoice', status: 'sent', attempts: 1 },
     ]);
   });
 

@@ -7,6 +7,7 @@ export {
   type ElectronicDocument,
   type ElectronicNote,
   type ExchangeRate,
+  type InvoiceBuyer,
   type InvoiceInput,
   type InvoiceReference,
   type Issuer,
@@ -14,6 +15,13 @@ export {
   type NoteInput,
   type Resolution,
 } from './invoice.ts';
+export {
+  BUYER_DOCUMENT_TYPES,
+  buyerDocumentRules,
+  nitCheckDigit,
+  type Buyer,
+  type BuyerDocumentType,
+} from './buyer.ts';
 export { computeDocumentKey, computeSoftwareSecurityCode, type DocumentKeyFields } from './keys.ts';
 export {
   createDianClient,

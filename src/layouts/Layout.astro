@@ -540,7 +540,7 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
   
   const invalidCustomSelects = (form: HTMLFormElement) =>
     Array.from(form.querySelectorAll<HTMLElement>('[data-custom-select][data-select-required="true"]')).filter(
-      (root) => !root.querySelector<HTMLInputElement>('[data-select-value]')?.value
+      (root) => !root.closest('fieldset:disabled') && !root.querySelector<HTMLInputElement>('[data-select-value]')?.value
     );
 
   const markCustomSelect = (root: HTMLElement) => {

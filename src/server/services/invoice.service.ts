@@ -9,6 +9,7 @@ import {
   type DianConfig,
   type DianDocumentStatus,
   type ExchangeRate,
+  type InvoiceBuyer,
 } from '../dian';
 import { publishEvent, type InvoiceStatus } from '../lib/events';
 import { fetchTrm } from '../lib/trm';
@@ -89,6 +90,7 @@ interface Sale {
   currency: Currency;
   item: { code: string; description: string };
   paymentMeansCode: string;
+  buyer?: InvoiceBuyer;
 }
 
 const priceInCop = async (sale: Sale, issuedAt: Date): Promise<{ total: number; exchangeRate?: ExchangeRate }> => {
@@ -142,6 +144,7 @@ const transmit = async (
       total: pricing.total,
       exchangeRate: pricing.exchangeRate,
       paymentMeansCode: sale.paymentMeansCode,
+      buyer: sale.buyer,
     },
     { certificate, softwareId: config.softwareId, softwarePin },
   );
@@ -219,6 +222,7 @@ const saleOf = async (env: Env, order: InvoicedOrder): Promise<Sale> => {
     currency: order.currency,
     item: { code: order.programCode, description: program?.description ?? order.programCode },
     paymentMeansCode: (order.paymentMethod && invoicePaymentMeans[order.paymentMethod]) || DEFAULT_PAYMENT_MEANS,
+    buyer: order.buyer ? { ...order.buyer, name: order.fullName, email: order.email } : undefined,
   };
 };
 
