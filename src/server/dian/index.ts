@@ -1,12 +1,18 @@
 export {
+  buildCreditNote,
+  buildDebitNote,
   buildElectronicDocument,
   type DianCredentials,
   type DianEnvironment,
   type ElectronicDocument,
+  type ElectronicNote,
+  type ExchangeRate,
   type InvoiceBuyer,
   type InvoiceInput,
+  type InvoiceReference,
   type Issuer,
   type IssuerAddress,
+  type NoteInput,
   type Resolution,
 } from './invoice.ts';
 export {

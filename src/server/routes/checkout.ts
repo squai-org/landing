@@ -3,13 +3,24 @@ import { defer } from '../lib/background';
 import { badRequest, ok } from '../lib/http';
 import { parseBody } from '../lib/validate';
 import { checkoutResumeSchema, checkoutSessionSchema } from '../schemas/checkout.schema';
-import { confirmOrder, createCheckoutSession, handleBoldWebhook, resumeOrder } from '../services/checkout.service';
+import {
+  confirmOrder,
+  createCheckoutSession,
+  handleBoldWebhook,
+  resumeOrder,
+  type OnTransition,
+} from '../services/checkout.service';
 import { sendConfirmation } from '../services/email.service';
-import { invoiceApprovedOrder } from '../services/invoice.service';
+import { alertVoidedInvoice, invoiceApprovedOrder } from '../services/invoice.service';
 import { loadProgram } from '../services/program.service';
 import type { AppBindings } from '../types';
 
-const confirmInBackground = (c: Context<AppBindings>) => (orderId: string) => {
+const followUpInBackground = (c: Context<AppBindings>): OnTransition => (orderId, transition) => {
+  if (transition === 'voided') {
+    defer(c)(alertVoidedInvoice(c.env, orderId));
+    return;
+  }
+
   const now = new Date();
   defer(c)(sendConfirmation(c.env, orderId, now));
   defer(c)(invoiceApprovedOrder(c.env, orderId, now));
@@ -30,7 +41,7 @@ export const checkoutRoute = new Hono<AppBindings>()
 
     if (!orderId) throw badRequest('order_id_missing', 'Falta el identificador de la compra.');
 
-    return ok(c, { order: await confirmOrder(c.env, orderId, confirmInBackground(c)) });
+    return ok(c, { order: await confirmOrder(c.env, orderId, followUpInBackground(c)) });
   })
   .post('/session', async (c) => {
     const raw = await c.req.json().catch(() => {
@@ -56,7 +67,7 @@ export const checkoutRoute = new Hono<AppBindings>()
       parseBody(checkoutResumeSchema, raw),
       c.get('requestMeta'),
       new Date(),
-      confirmInBackground(c)
+      followUpInBackground(c)
     );
 
     return 'session' in result ? ok(c, result, 201) : ok(c, result);
@@ -72,7 +83,7 @@ export const checkoutRoute = new Hono<AppBindings>()
       c.env,
       rawBody,
       c.req.header('x-bold-signature'),
-      confirmInBackground(c)
+      followUpInBackground(c)
     );
 
     return ok(c, event);

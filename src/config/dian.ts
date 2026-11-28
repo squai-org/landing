@@ -25,3 +25,9 @@ export const invoicePaymentMeans: Record<string, string> = {
 };
 
 export const DEFAULT_PAYMENT_MEANS = 'ZZZ';
+
+export const invoiceRetry = {
+  graceMinutes: 10,
+  batch: 20,
+  stuckAfterHours: 24,
+};

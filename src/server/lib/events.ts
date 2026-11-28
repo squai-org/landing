@@ -1,4 +1,4 @@
-export type InvoiceAlertReason = 'resolution_invalid' | 'rejected';
+export type InvoiceAlertReason = 'resolution_invalid' | 'rejected' | 'stuck' | 'voided_invoiced';
 
 export type InvoiceStatus = 'pending' | 'sent' | 'accepted' | 'rejected';
 
@@ -15,13 +15,6 @@ export interface InvoiceAttemptEvent {
   errors: string[];
 }
 
-export interface InvoiceDeferredEvent {
-  event: 'invoice.deferred';
-  orderId: string;
-  number: string;
-  reason: string;
-}
-
 export interface InvoiceAlertEvent {
   event: 'invoice.alert';
   reason: InvoiceAlertReason;
@@ -32,7 +25,7 @@ export interface InvoiceAlertEvent {
   errors?: string[];
 }
 
-export type BillingEvent = InvoiceAttemptEvent | InvoiceDeferredEvent | InvoiceAlertEvent;
+export type BillingEvent = InvoiceAttemptEvent | InvoiceAlertEvent;
 
 export const publishEvent = (event: BillingEvent): void => {
   console.log(JSON.stringify({ ...event, at: new Date().toISOString() }));

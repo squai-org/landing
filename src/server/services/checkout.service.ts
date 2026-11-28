@@ -16,6 +16,7 @@ import {
   findOrderByOrderId,
   insertOrder,
   type OrderStatus,
+  type OrderTransition,
 } from '../repositories/order.repository';
 import { boldWebhookEventSchema } from '../schemas/bold-webhook.schema';
 import type { CheckoutResumeInput, CheckoutSessionInput } from '../schemas/checkout.schema';
@@ -123,16 +124,16 @@ export const createCheckoutSession = async (
   );
 };
 
-export type OnApproved = (orderId: string) => void;
+export type OnTransition = (orderId: string, transition: OrderTransition) => void;
 
 const applyPayment = async (
   env: Env,
   orderId: string,
   payment: Parameters<typeof applyOrderPayment>[2],
-  onApproved: OnApproved
+  onTransition: OnTransition
 ): Promise<void> => {
-  const { becameApproved } = await applyOrderPayment(env.DB, orderId, payment);
-  if (becameApproved) onApproved(orderId);
+  const { transition } = await applyOrderPayment(env.DB, orderId, payment);
+  if (transition) onTransition(orderId, transition);
 };
 
 const WEBHOOK_STATUS: Record<string, OrderStatus | undefined> = {
@@ -152,7 +153,7 @@ export const handleBoldWebhook = async (
   env: Env,
   rawBody: string,
   signature: string | undefined,
-  onApproved: OnApproved = () => {}
+  onTransition: OnTransition = () => {}
 ) => {
   const secretKey = env.BOLD_SECRET_KEY;
 
@@ -199,7 +200,7 @@ export const handleBoldWebhook = async (
       env,
       reference,
       { status, transactionId: data.payment_id, paymentMethod: data.payment_method },
-      onApproved
+      onTransition
     );
   }
 
@@ -235,7 +236,7 @@ export interface OrderStatusView {
 export const confirmOrder = async (
   env: Env,
   orderId: string,
-  onApproved: OnApproved = () => {}
+  onTransition: OnTransition = () => {}
 ): Promise<OrderStatusView> => {
   const order = await findOrderByOrderId(env.DB, orderId);
 
@@ -261,7 +262,7 @@ export const confirmOrder = async (
   const voucher = await fetchBoldPaymentStatus(identityKey, orderId);
   const status = ORDER_STATUS[voucher.status];
 
-  await applyPayment(env, orderId, voucherPayment(voucher, status), onApproved);
+  await applyPayment(env, orderId, voucherPayment(voucher, status), onTransition);
 
   return { ...view, status };
 };
@@ -273,7 +274,7 @@ export const resumeOrder = async (
   input: CheckoutResumeInput,
   meta: RequestMeta,
   now: Date = new Date(),
-  onApproved: OnApproved = () => {}
+  onTransition: OnTransition = () => {}
 ): Promise<ResumeResult> => {
   const previous = await findOrderByOrderId(env.DB, input.order_id);
 
@@ -288,7 +289,7 @@ export const resumeOrder = async (
     throw gone('resume_expired', 'El enlace para retomar la compra expiro.');
   }
 
-  const status = await refreshResumedStatus(env, keys.apiKey, previous, onApproved);
+  const status = await refreshResumedStatus(env, keys.apiKey, previous, onTransition);
 
   if (status === 'approved') return { enrolled: true, orderId: previous.orderId };
 
@@ -315,7 +316,7 @@ const refreshResumedStatus = async (
   env: Env,
   identityKey: string,
   order: { orderId: string; status: OrderStatus },
-  onApproved: OnApproved
+  onTransition: OnTransition
 ): Promise<OrderStatus> => {
   if (FINAL_STATUSES.includes(order.status)) return order.status;
 
@@ -330,7 +331,7 @@ const refreshResumedStatus = async (
   if (voucher.status === 'NO_TRANSACTION_FOUND') return order.status;
 
   const status = ORDER_STATUS[voucher.status];
-  await applyPayment(env, order.orderId, voucherPayment(voucher, status), onApproved);
+  await applyPayment(env, order.orderId, voucherPayment(voucher, status), onTransition);
 
   return status;
 };

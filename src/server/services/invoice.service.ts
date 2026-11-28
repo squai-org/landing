@@ -1,4 +1,5 @@
-import { DEFAULT_PAYMENT_MEANS, dianIssuer, invoicePaymentMeans, invoicePolling } from '../../config/dian';
+import { DEFAULT_PAYMENT_MEANS, dianIssuer, invoicePaymentMeans, invoicePolling, invoiceRetry } from '../../config/dian';
+import type { Currency } from '../../config/checkout';
 import {
   buildElectronicDocument,
   createDianClient,
@@ -7,11 +8,16 @@ import {
   type DianClient,
   type DianConfig,
   type DianDocumentStatus,
+  type ExchangeRate,
   type InvoiceBuyer,
 } from '../dian';
 import { publishEvent, type InvoiceStatus } from '../lib/events';
+import { fetchTrm } from '../lib/trm';
 import {
   claimDocument,
+  claimStuckDocuments,
+  findDocument,
+  findDocumentsToRetry,
   recordDocumentState,
   type ElectronicDocumentRecord,
 } from '../repositories/electronic-document.repository';
@@ -49,7 +55,7 @@ export const invoicingMode = (env: Env, now: Date): Invoicing => {
   return { mode: 'on', config };
 };
 
-const documentNumber = (document: ElectronicDocumentRecord) => `${document.prefix}${document.number}`;
+const documentNumber = (document: Pick<ElectronicDocumentRecord, 'prefix' | 'number'>) => `${document.prefix}${document.number}`;
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -78,11 +84,26 @@ const pollTestSet = async (dian: DianClient, trackId: string) => {
   return { status: 'sent' as const, statusCode: null, errors: [] };
 };
 
+interface Sale {
+  amount: number;
+  currency: Currency;
+  item: { code: string; description: string };
+  paymentMeansCode: string;
+  buyer?: InvoiceBuyer;
+}
+
+const priceInCop = async (sale: Sale, issuedAt: Date): Promise<{ total: number; exchangeRate?: ExchangeRate }> => {
+  if (sale.currency === 'COP') return { total: sale.amount };
+  const trm = await fetchTrm(colombiaDate(issuedAt));
+  const totalCents = Math.round((Math.round(sale.amount * 100) * Math.round(trm.rate * 100)) / 100);
+  return { total: totalCents / 100, exchangeRate: { targetCurrency: sale.currency, rate: trm.rate, date: trm.date } };
+};
+
 const transmit = async (
   env: Env,
   config: DianConfig,
   document: ElectronicDocumentRecord,
-  sale: { total: number; item: { code: string; description: string }; paymentMeansCode: string; buyer?: InvoiceBuyer },
+  sale: Sale,
   outcome: Outcome,
 ): Promise<void> => {
   const certificate = env.DIAN_CERTIFICATE;
@@ -92,11 +113,23 @@ const transmit = async (
     return;
   }
 
+  const dian = createDianClient({ url: config.url, certificate });
+
+  if (document.cufe) {
+    const known = await dian.getStatus(document.cufe);
+    if (known.state !== 'processing') {
+      Object.assign(outcome, settled(known));
+      return;
+    }
+  }
+
+  const issuedAt = new Date(document.issuedAt);
+  const pricing = await priceInCop(sale, issuedAt);
   const built = await buildElectronicDocument(
     {
       environment: config.environment,
       consecutive: document.number,
-      issuedAt: new Date(document.issuedAt),
+      issuedAt,
       fileSequence: document.number,
       resolution: config.resolution,
       issuer: {
@@ -107,7 +140,8 @@ const transmit = async (
         address: { ...dianIssuer.location, line: config.issuerAddress },
       },
       item: sale.item,
-      total: sale.total,
+      total: pricing.total,
+      exchangeRate: pricing.exchangeRate,
       paymentMeansCode: sale.paymentMeansCode,
       buyer: sale.buyer,
     },
@@ -115,7 +149,6 @@ const transmit = async (
   );
   outcome.cufe = built.cufe;
 
-  const dian = createDianClient({ url: config.url, certificate });
   const file = { fileName: built.zipFileName, content: built.zip };
 
   if (!config.testSetId) {
@@ -138,7 +171,7 @@ const attemptDocument = async (
   env: Env,
   config: DianConfig,
   document: ElectronicDocumentRecord,
-  sale: Parameters<typeof transmit>[3],
+  sale: Sale,
 ): Promise<void> => {
   const started = Date.now();
   const outcome: Outcome = { status: document.status, cufe: document.cufe, trackId: document.trackId, statusCode: null, errors: [] };
@@ -177,6 +210,19 @@ const attemptDocument = async (
   }
 };
 
+type InvoicedOrder = NonNullable<Awaited<ReturnType<typeof findOrderByOrderId>>>;
+
+const saleOf = async (env: Env, order: InvoicedOrder): Promise<Sale> => {
+  const program = await findProgram(env.DB, order.programCode);
+  return {
+    amount: order.amount,
+    currency: order.currency,
+    item: { code: order.programCode, description: program?.description ?? order.programCode },
+    paymentMeansCode: (order.paymentMethod && invoicePaymentMeans[order.paymentMethod]) || DEFAULT_PAYMENT_MEANS,
+    buyer: order.buyer ? { ...order.buyer, name: order.fullName, email: order.email } : undefined,
+  };
+};
+
 export const invoiceApprovedOrder = async (env: Env, orderId: string, now: Date): Promise<void> => {
   const invoicing = invoicingMode(env, now);
   if (invoicing.mode === 'off') return;
@@ -203,16 +249,65 @@ export const invoiceApprovedOrder = async (env: Env, orderId: string, now: Date)
   }
   if (document.status !== 'pending') return;
 
-  if (order.currency !== 'COP') {
-    publishEvent({ event: 'invoice.deferred', orderId, number: documentNumber(document), reason: 'unsupported_currency' });
-    return;
-  }
+  await attemptDocument(env, config, document, await saleOf(env, order));
+};
 
-  const program = await findProgram(env.DB, order.programCode);
-  await attemptDocument(env, config, document, {
-    total: order.amount,
-    item: { code: order.programCode, description: program?.description ?? order.programCode },
-    paymentMeansCode: (order.paymentMethod && invoicePaymentMeans[order.paymentMethod]) || DEFAULT_PAYMENT_MEANS,
-    buyer: order.buyer ? { ...order.buyer, name: order.fullName, email: order.email } : undefined,
+const MINUTE_MS = 60 * 1000;
+const HOUR_MS = 60 * MINUTE_MS;
+
+const retryDocuments = async (env: Env, now: Date): Promise<void> => {
+  const invoicing = invoicingMode(env, now);
+  if (invoicing.mode !== 'on') return;
+
+  const { config } = invoicing;
+  const candidates = await findDocumentsToRetry(env.DB, {
+    prefix: config.resolution.prefix,
+    untouchedSince: new Date(now.getTime() - invoiceRetry.graceMinutes * MINUTE_MS),
+    limit: invoiceRetry.batch,
+  });
+
+  for (const document of candidates) {
+    try {
+      const order = await findOrderByOrderId(env.DB, document.orderId);
+      if (!order) continue;
+
+      await attemptDocument(env, config, document, await saleOf(env, order));
+    } catch (error) {
+      console.error(`El cron no pudo reintentar la factura de ${document.orderId}:`, error);
+    }
+  }
+};
+
+const alertStuckDocuments = async (env: Env, now: Date): Promise<void> => {
+  const stuck = await claimStuckDocuments(env.DB, new Date(now.getTime() - invoiceRetry.stuckAfterHours * HOUR_MS), now);
+
+  for (const document of stuck) {
+    publishEvent({
+      event: 'invoice.alert',
+      reason: 'stuck',
+      orderId: document.orderId,
+      number: documentNumber(document),
+      cufe: document.cufe,
+      detail: `Documento ${document.kind} en estado ${document.status} desde hace mas de ${invoiceRetry.stuckAfterHours} h`,
+    });
+  }
+};
+
+export const retryInvoices = async (env: Env, now: Date): Promise<void> => {
+  await retryDocuments(env, now);
+  await alertStuckDocuments(env, now);
+};
+
+export const alertVoidedInvoice = async (env: Env, orderId: string): Promise<void> => {
+  const invoice = await findDocument(env.DB, orderId, 'invoice');
+  if (!invoice) return;
+
+  publishEvent({
+    event: 'invoice.alert',
+    reason: 'voided_invoiced',
+    orderId,
+    number: documentNumber(invoice),
+    cufe: invoice.cufe,
+    detail: `Bold anulo una venta con factura en estado ${invoice.status}; emitir la nota credito a mano`,
   });
 };
