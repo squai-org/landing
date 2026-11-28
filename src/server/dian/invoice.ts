@@ -69,6 +69,12 @@ const CATALOG_URL: Record<DianEnvironment, string> = {
   test: 'https://catalogo-vpfe-hab.dian.gov.co/document/searchqr?documentkey=',
 };
 
+export const consultationUrl = (environment: DianEnvironment, documentKey: string): string =>
+  `${CATALOG_URL[environment]}${documentKey}`;
+
+export const environmentOf = (profileExecutionId: string): DianEnvironment =>
+  profileExecutionId === PROFILE_EXECUTION_ID.production ? 'production' : 'test';
+
 const DIAN_NIT = { nit: '800197268', dv: '4' };
 const DIAN_AGENCY = { schemeAgencyID: '195', schemeAgencyName: 'CO, DIAN (Dirección de Impuestos y Aduanas Nacionales)' };
 const NIT_SCHEME = '31';
@@ -156,7 +162,7 @@ const vatTotal = (values: ReturnType<typeof vatIncluded>) =>
     ),
   );
 
-const fileStem = (issuerNit: string, year: string, sequence: number): string =>
+export const fileStem = (issuerNit: string, year: string, sequence: number): string =>
   `${issuerNit.padStart(10, '0')}000${year.slice(2)}${sequence.toString(16).padStart(8, '0')}`;
 
 export const buildElectronicDocument = async (
@@ -201,7 +207,7 @@ export const buildElectronicDocument = async (
     'ValOtroIm: 0.00',
     `ValTolFac: ${values.total}`,
     `CUFE: ${cufe}`,
-    `QRCode: ${CATALOG_URL[input.environment]}${cufe}`,
+    `QRCode: ${consultationUrl(input.environment, cufe)}`,
   ].join('\n');
 
   const dianExtensions = element(

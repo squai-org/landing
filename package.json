@@ -16,7 +16,7 @@
     "version:promote": "wrangler versions deploy",
     "typecheck": "tsc -p src/server",
     "test": "vitest run --project worker --project build",
-    "test:dist": "vitest run --project dist",
+    "test:dist": "vitest run --project dist",
     "verify": "pnpm typecheck && pnpm test && pnpm build && pnpm test:dist",
     "cf-typegen": "wrangler types",
     "db:create": "wrangler d1 create squai",
@@ -29,6 +29,7 @@
     "astro": "^7.4.2",
     "hono": "^4.13.13",
     "motion": "^12.23.24",
+    "qrcode-generator": "^2.0.4",
     "sharp": "0.35.5",
     "zod": "^4.6.7"
   },

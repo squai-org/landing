@@ -17,6 +17,7 @@ import {
 import { findOrderByOrderId } from '../repositories/order.repository';
 import { findProgram } from '../repositories/program.repository';
 import type { Env } from '../types';
+import { sendInvoiceEmail } from './email.service';
 
 export type Invoicing =
   | { mode: 'off' }
@@ -148,6 +149,7 @@ const attemptDocument = async (
   }
 
   await recordDocumentState(env.DB, document.id, { ...outcome, countsAttempt: true }, new Date());
+  if (outcome.status === 'accepted') await sendInvoiceEmail(env, document.orderId, new Date());
 
   const number = documentNumber(document);
   publishEvent({

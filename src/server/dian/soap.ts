@@ -1,6 +1,7 @@
 import { loadSigningCertificate, type SigningCertificate } from './certificate.ts';
-import { sha256Base64, signRsaSha256Base64, toBase64 } from './crypto.ts';
+import { fromBase64, sha256Base64, signRsaSha256Base64, toBase64 } from './crypto.ts';
 import { canonicalize, element, withNamespaces, xmlDocument, type XmlElement } from './xml.ts';
+import { decodeEntities, elementsByLocalName, textOf } from './xml-read.ts';
 
 const SOAP_NS = 'http://www.w3.org/2003/05/soap-envelope';
 const WCF_NS = 'http://wcf.dian.colombia';
@@ -16,7 +17,7 @@ const BASE64_ENCODING = 'http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss
 const ACTION_BASE = 'http://wcf.dian.colombia/IWcfDianCustomerServices/';
 const TIMESTAMP_TTL_MS = 60_000;
 
-type DianMethod = 'SendTestSetAsync' | 'SendBillSync' | 'GetStatusZip' | 'GetStatus';
+type DianMethod = 'SendTestSetAsync' | 'SendBillSync' | 'GetStatusZip' | 'GetStatus' | 'GetXmlByDocumentKey';
 
 const inclusiveNamespaces = (prefixList: string) =>
   withNamespaces(element('ec:InclusiveNamespaces', { PrefixList: prefixList }), { ec: EXC_C14N });
@@ -130,23 +131,6 @@ export class DianServiceError extends Error {
   }
 }
 
-const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
-
-const decodeEntities = (value: string): string =>
-  value.replace(/&(#x[0-9a-f]+|#\d+|\w+);/gi, (entity, code: string) => {
-    if (code.startsWith('#x') || code.startsWith('#X')) return String.fromCodePoint(Number.parseInt(code.slice(2), 16));
-    if (code.startsWith('#')) return String.fromCodePoint(Number.parseInt(code.slice(1), 10));
-    return ENTITIES[code] ?? entity;
-  });
-
-const elementsByLocalName = (xml: string, localName: string): string[] =>
-  Array.from(
-    xml.matchAll(new RegExp(`<(?:[\\w.-]+:)?${localName}(?:\\s[^>]*?)?(?:/>|>([\\s\\S]*?)</(?:[\\w.-]+:)?${localName}>)`, 'gi')),
-    (match) => match[1] ?? '',
-  );
-
-const textOf = (xml: string, localName: string): string => decodeEntities(elementsByLocalName(xml, localName)[0] ?? '').trim();
-
 const errorsIn = (xml: string): string[] =>
   elementsByLocalName(xml, 'string')
     .map((value) => decodeEntities(value).trim())
@@ -239,6 +223,18 @@ export const createDianClient = ({ url, certificate }: DianClientOptions) => {
 
     async getStatus(trackId: string): Promise<DianDocumentStatus> {
       return documentStatus(await call('GetStatus', trackIdBody('GetStatus', trackId)));
+    },
+
+    async getXmlByDocumentKey(documentKey: string): Promise<string> {
+      const result = await call('GetXmlByDocumentKey', trackIdBody('GetXmlByDocumentKey', documentKey));
+      const xml = textOf(result, 'XmlBytesBase64');
+      if (!xml) {
+        throw new DianServiceError(
+          `DIAN GetXmlByDocumentKey no entrego el XML: ${[textOf(result, 'Code'), textOf(result, 'Message')].filter(Boolean).join(' ')}`,
+          200,
+        );
+      }
+      return new TextDecoder().decode(fromBase64(xml));
     },
   };
 };

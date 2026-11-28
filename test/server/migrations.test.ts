@@ -479,3 +479,66 @@ describe('0011_electronic_documents', () => {
     ).rejects.toThrow();
   });
 });
+
+describe('0014_invoice_emails', () => {
+  const applyBefore0014 = () => applyD1Migrations(db(), env.TEST_MIGRATIONS.filter((m) => m.name < '0014'));
+
+  const seedOrder = async () => {
+    await db()
+      .prepare(
+        `INSERT INTO customers (email, full_name, country_code, phone, phone_e164)
+         VALUES ('ana@x.co', 'Ana', '+57', '3001112222', '+573001112222')`
+      )
+      .run();
+    await db()
+      .prepare(
+        `INSERT INTO orders (order_id, customer_id, program_code, amount, currency, status)
+         SELECT 'squai-one-x', id, 'squai-one', 440000, 'COP', 'approved' FROM customers`
+      )
+      .run();
+  };
+
+  const insertEmail = (kind: string) =>
+    db()
+      .prepare(
+        `INSERT INTO email_messages (order_id, customer_id, program_code, kind, template_id)
+         SELECT 'squai-one-x', id, 'squai-one', ?, 1 FROM customers`
+      )
+      .bind(kind)
+      .run();
+
+  it('conserva los correos existentes sin factura adjunta', async () => {
+    await applyBefore0014();
+    await seedOrder();
+    await db()
+      .prepare(
+        `INSERT INTO email_messages (order_id, customer_id, program_code, kind, template_id, status, attempts, provider_message_id, sent_at)
+         SELECT 'squai-one-x', id, 'squai-one', 'confirmation', 1, 'sent', 1, '<id@brevo>', '2026-11-27T15:00:00.000Z' FROM customers`
+      )
+      .run();
+
+    await applyAll();
+
+    const { results } = await db().prepare('SELECT * FROM email_messages').all<Record<string, unknown>>();
+    expect(results).toMatchObject([
+      {
+        order_id: 'squai-one-x',
+        kind: 'confirmation',
+        status: 'sent',
+        attempts: 1,
+        provider_message_id: '<id@brevo>',
+        sent_at: '2026-11-27T15:00:00.000Z',
+        includes_invoice: 0,
+      },
+    ]);
+  });
+
+  it('acepta el correo de la factura una sola vez por orden', async () => {
+    await applyAll();
+    await seedOrder();
+
+    await expect(insertEmail('invoice')).resolves.toBeDefined();
+    await expect(insertEmail('invoice')).rejects.toThrow();
+    await expect(insertEmail('otro')).rejects.toThrow();
+  });
+});

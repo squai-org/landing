@@ -1,7 +1,7 @@
 import type { Currency, Tax } from '../../config/checkout';
 import type { OrderStatus } from './order.repository';
 
-export type EmailKind = 'confirmation' | 'recovery';
+export type EmailKind = 'confirmation' | 'recovery' | 'invoice';
 
 export interface ConfirmationData {
   orderId: string;
@@ -203,4 +203,70 @@ export const recordEmailResult = async (
       now.toISOString()
     )
     .run();
+};
+
+const ACCEPTED_INVOICE = `
+  EXISTS (
+    SELECT 1 FROM electronic_documents d
+    WHERE d.order_id = ?1 AND d.kind = 'invoice' AND d.status = 'accepted'
+  )
+`;
+
+const ATTACH_INVOICE_SQL = `
+  UPDATE email_messages
+  SET includes_invoice = 1
+  WHERE order_id = ?1 AND kind = 'confirmation'
+    AND ${ACCEPTED_INVOICE}
+    AND NOT EXISTS (SELECT 1 FROM email_messages i WHERE i.order_id = ?1 AND i.kind = 'invoice')
+`;
+
+export const attachInvoiceToConfirmation = async (db: D1Database, orderId: string): Promise<boolean> => {
+  const { meta } = await db.prepare(ATTACH_INVOICE_SQL).bind(orderId).run();
+  return meta.changes > 0;
+};
+
+export const detachInvoiceFromConfirmation = async (db: D1Database, orderId: string): Promise<void> => {
+  await db
+    .prepare(`UPDATE email_messages SET includes_invoice = 0 WHERE order_id = ? AND kind = 'confirmation'`)
+    .bind(orderId)
+    .run();
+};
+
+const CLAIM_INVOICE_SQL = `
+  INSERT INTO email_messages (order_id, customer_id, program_code, kind, template_id, created_at, updated_at)
+  SELECT order_id, customer_id, program_code, 'invoice', ?2, ?3, ?3
+  FROM email_messages
+  WHERE order_id = ?1 AND kind = 'confirmation' AND status = 'sent' AND includes_invoice = 0
+    AND ${ACCEPTED_INVOICE}
+  ON CONFLICT DO NOTHING
+`;
+
+export const claimInvoiceEmail = async (
+  db: D1Database,
+  orderId: string,
+  templateId: number,
+  now: Date
+): Promise<boolean> => {
+  const { meta } = await db.prepare(CLAIM_INVOICE_SQL).bind(orderId, templateId, now.toISOString()).run();
+  return meta.changes > 0;
+};
+
+const INVOICE_CANDIDATES_SQL = `
+  SELECT c.order_id AS orderId, i.id IS NOT NULL AS hasMessage
+  FROM email_messages c
+  JOIN electronic_documents d ON d.order_id = c.order_id AND d.kind = 'invoice' AND d.status = 'accepted'
+  LEFT JOIN email_messages i ON i.order_id = c.order_id AND i.kind = 'invoice'
+  WHERE c.kind = 'confirmation' AND c.status = 'sent' AND c.includes_invoice = 0
+    AND (i.id IS NULL OR i.status = 'failed' OR (i.status = 'pending' AND i.updated_at < ?1))
+  ORDER BY i.updated_at IS NOT NULL, i.updated_at, c.id
+  LIMIT ?2
+`;
+
+export const findInvoiceEmailsToSend = async (db: D1Database, staleBefore: Date, limit: number) => {
+  const { results } = await db
+    .prepare(INVOICE_CANDIDATES_SQL)
+    .bind(staleBefore.toISOString(), limit)
+    .all<{ orderId: string; hasMessage: number }>();
+
+  return results.map((row) => ({ orderId: row.orderId, hasMessage: row.hasMessage === 1 }));
 };

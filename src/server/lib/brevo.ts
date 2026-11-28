@@ -5,6 +5,11 @@ export interface BrevoContact {
   name?: string;
 }
 
+export interface BrevoAttachment {
+  name: string;
+  content: string;
+}
+
 export interface BrevoTemplateEmail {
   templateId: number;
   to: BrevoContact[];
@@ -12,6 +17,7 @@ export interface BrevoTemplateEmail {
   replyTo: BrevoContact;
   params: Record<string, string>;
   tags?: string[];
+  attachment?: BrevoAttachment[];
 }
 
 export class BrevoError extends Error {

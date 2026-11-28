@@ -28,54 +28,76 @@ const DEFLATE = 8;
 const VERSION = 20;
 const UTF8_NAMES = 0x0800;
 
-export const zipSingleFile = async (name: string, content: string, at: ZipTimestamp): Promise<Uint8Array> => {
-  const nameBytes = utf8(name);
-  const data = utf8(content);
-  const compressed = await deflateRaw(data);
-  const checksum = crc32(data);
-  const dosTime = (at.hour << 11) | (at.minute << 5) | Math.floor(at.second / 2);
-  const dosDate = ((at.year - 1980) << 9) | (at.month << 5) | at.day;
+export interface ZipFile {
+  name: string;
+  content: string | Uint8Array<ArrayBuffer>;
+}
 
-  const local = new DataView(new ArrayBuffer(30));
-  local.setUint32(0, 0x04034b50, true);
-  local.setUint16(4, VERSION, true);
-  local.setUint16(6, UTF8_NAMES, true);
-  local.setUint16(8, DEFLATE, true);
-  local.setUint16(10, dosTime, true);
-  local.setUint16(12, dosDate, true);
-  local.setUint32(14, checksum, true);
-  local.setUint32(18, compressed.length, true);
-  local.setUint32(22, data.length, true);
-  local.setUint16(26, nameBytes.length, true);
-
-  const central = new DataView(new ArrayBuffer(46));
-  central.setUint32(0, 0x02014b50, true);
-  central.setUint16(4, VERSION, true);
-  central.setUint16(6, VERSION, true);
-  central.setUint16(8, UTF8_NAMES, true);
-  central.setUint16(10, DEFLATE, true);
-  central.setUint16(12, dosTime, true);
-  central.setUint16(14, dosDate, true);
-  central.setUint32(16, checksum, true);
-  central.setUint32(20, compressed.length, true);
-  central.setUint32(24, data.length, true);
-  central.setUint16(28, nameBytes.length, true);
-
-  const localSize = 30 + nameBytes.length + compressed.length;
-  const centralSize = 46 + nameBytes.length;
-  const end = new DataView(new ArrayBuffer(22));
-  end.setUint32(0, 0x06054b50, true);
-  end.setUint16(8, 1, true);
-  end.setUint16(10, 1, true);
-  end.setUint32(12, centralSize, true);
-  end.setUint32(16, localSize, true);
-
-  const parts = [new Uint8Array(local.buffer), nameBytes, compressed, new Uint8Array(central.buffer), nameBytes, new Uint8Array(end.buffer)];
-  const zip = new Uint8Array(localSize + centralSize + 22);
+const concat = (parts: Uint8Array[]): Uint8Array => {
+  const total = new Uint8Array(parts.reduce((size, part) => size + part.length, 0));
   let offset = 0;
   for (const part of parts) {
-    zip.set(part, offset);
+    total.set(part, offset);
     offset += part.length;
   }
-  return zip;
+  return total;
 };
+
+export const zipFiles = async (files: ZipFile[], at: ZipTimestamp): Promise<Uint8Array> => {
+  const dosTime = (at.hour << 11) | (at.minute << 5) | Math.floor(at.second / 2);
+  const dosDate = ((at.year - 1980) << 9) | (at.month << 5) | at.day;
+  const locals: Uint8Array[] = [];
+  const centrals: Uint8Array[] = [];
+  let localOffset = 0;
+
+  for (const file of files) {
+    const nameBytes = utf8(file.name);
+    const data = typeof file.content === 'string' ? utf8(file.content) : file.content;
+    const compressed = await deflateRaw(data);
+    const checksum = crc32(data);
+
+    const local = new DataView(new ArrayBuffer(30));
+    local.setUint32(0, 0x04034b50, true);
+    local.setUint16(4, VERSION, true);
+    local.setUint16(6, UTF8_NAMES, true);
+    local.setUint16(8, DEFLATE, true);
+    local.setUint16(10, dosTime, true);
+    local.setUint16(12, dosDate, true);
+    local.setUint32(14, checksum, true);
+    local.setUint32(18, compressed.length, true);
+    local.setUint32(22, data.length, true);
+    local.setUint16(26, nameBytes.length, true);
+
+    const central = new DataView(new ArrayBuffer(46));
+    central.setUint32(0, 0x02014b50, true);
+    central.setUint16(4, VERSION, true);
+    central.setUint16(6, VERSION, true);
+    central.setUint16(8, UTF8_NAMES, true);
+    central.setUint16(10, DEFLATE, true);
+    central.setUint16(12, dosTime, true);
+    central.setUint16(14, dosDate, true);
+    central.setUint32(16, checksum, true);
+    central.setUint32(20, compressed.length, true);
+    central.setUint32(24, data.length, true);
+    central.setUint16(28, nameBytes.length, true);
+    central.setUint32(42, localOffset, true);
+
+    const localEntry = concat([new Uint8Array(local.buffer), nameBytes, compressed]);
+    locals.push(localEntry);
+    centrals.push(concat([new Uint8Array(central.buffer), nameBytes]));
+    localOffset += localEntry.length;
+  }
+
+  const centralDirectory = concat(centrals);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true);
+  end.setUint16(8, files.length, true);
+  end.setUint16(10, files.length, true);
+  end.setUint32(12, centralDirectory.length, true);
+  end.setUint32(16, localOffset, true);
+
+  return concat([...locals, centralDirectory, new Uint8Array(end.buffer)]);
+};
+
+export const zipSingleFile = (name: string, content: string, at: ZipTimestamp): Promise<Uint8Array> =>
+  zipFiles([{ name, content }], at);
