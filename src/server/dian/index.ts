@@ -3,6 +3,7 @@ export {
   type DianCredentials,
   type DianEnvironment,
   type ElectronicDocument,
+  type ExchangeRate,
   type InvoiceInput,
   type Issuer,
   type IssuerAddress,

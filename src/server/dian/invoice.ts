@@ -44,6 +44,13 @@ export interface InvoiceInput {
   item: { code: string; description: string };
   total: number;
   paymentMeansCode: string;
+  exchangeRate?: ExchangeRate;
+}
+
+export interface ExchangeRate {
+  targetCurrency: string;
+  rate: number;
+  date: string;
 }
 
 export interface DianCredentials {
@@ -156,7 +163,19 @@ const vatTotal = (values: ReturnType<typeof vatIncluded>) =>
     ),
   );
 
-const fileStem = (issuerNit: string, year: string, sequence: number): string =>
+const paymentExchangeRate = (exchangeRate: ExchangeRate) =>
+  element(
+    'cac:PaymentExchangeRate',
+    {},
+    element('cbc:SourceCurrencyCode', {}, 'COP'),
+    element('cbc:SourceCurrencyBaseRate', {}, '1.00'),
+    element('cbc:TargetCurrencyCode', {}, exchangeRate.targetCurrency),
+    element('cbc:TargetCurrencyBaseRate', {}, '1.00'),
+    element('cbc:CalculationRate', {}, exchangeRate.rate.toFixed(2)),
+    element('cbc:Date', {}, exchangeRate.date),
+  );
+
+const fileStem =(issuerNit: string, year: string, sequence: number): string =>
   `${issuerNit.padStart(10, '0')}000${year.slice(2)}${sequence.toString(16).padStart(8, '0')}`;
 
 export const buildElectronicDocument = async (
@@ -348,6 +367,7 @@ export const buildElectronicDocument = async (
           element('cbc:ID', {}, '1'),
           element('cbc:PaymentMeansCode', {}, input.paymentMeansCode),
         ),
+        input.exchangeRate ? paymentExchangeRate(input.exchangeRate) : null,
         vatTotal(values),
         element(
           'cac:LegalMonetaryTotal',

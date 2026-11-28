@@ -1,4 +1,5 @@
 import { DEFAULT_PAYMENT_MEANS, dianIssuer, invoicePaymentMeans, invoicePolling } from '../../config/dian';
+import type { Currency } from '../../config/checkout';
 import {
   buildElectronicDocument,
   createDianClient,
@@ -7,8 +8,10 @@ import {
   type DianClient,
   type DianConfig,
   type DianDocumentStatus,
+  type ExchangeRate,
 } from '../dian';
 import { publishEvent, type InvoiceStatus } from '../lib/events';
+import { fetchTrm } from '../lib/trm';
 import {
   claimDocument,
   recordDocumentState,
@@ -77,11 +80,25 @@ const pollTestSet = async (dian: DianClient, trackId: string) => {
   return { status: 'sent' as const, statusCode: null, errors: [] };
 };
 
+interface Sale {
+  amount: number;
+  currency: Currency;
+  item: { code: string; description: string };
+  paymentMeansCode: string;
+}
+
+const priceInCop = async (sale: Sale, issuedAt: Date): Promise<{ total: number; exchangeRate?: ExchangeRate }> => {
+  if (sale.currency === 'COP') return { total: sale.amount };
+  const trm = await fetchTrm(colombiaDate(issuedAt));
+  const totalCents = Math.round((Math.round(sale.amount * 100) * Math.round(trm.rate * 100)) / 100);
+  return { total: totalCents / 100, exchangeRate: { targetCurrency: sale.currency, rate: trm.rate, date: trm.date } };
+};
+
 const transmit = async (
   env: Env,
   config: DianConfig,
   document: ElectronicDocumentRecord,
-  sale: { total: number; item: { code: string; description: string }; paymentMeansCode: string },
+  sale: Sale,
   outcome: Outcome,
 ): Promise<void> => {
   const certificate = env.DIAN_CERTIFICATE;
@@ -91,11 +108,13 @@ const transmit = async (
     return;
   }
 
+  const issuedAt = new Date(document.issuedAt);
+  const pricing = await priceInCop(sale, issuedAt);
   const built = await buildElectronicDocument(
     {
       environment: config.environment,
       consecutive: document.number,
-      issuedAt: new Date(document.issuedAt),
+      issuedAt,
       fileSequence: document.number,
       resolution: config.resolution,
       issuer: {
@@ -106,7 +125,8 @@ const transmit = async (
         address: { ...dianIssuer.location, line: config.issuerAddress },
       },
       item: sale.item,
-      total: sale.total,
+      total: pricing.total,
+      exchangeRate: pricing.exchangeRate,
       paymentMeansCode: sale.paymentMeansCode,
     },
     { certificate, softwareId: config.softwareId, softwarePin },
@@ -136,7 +156,7 @@ const attemptDocument = async (
   env: Env,
   config: DianConfig,
   document: ElectronicDocumentRecord,
-  sale: Parameters<typeof transmit>[3],
+  sale: Sale,
 ): Promise<void> => {
   const started = Date.now();
   const outcome: Outcome = { status: document.status, cufe: document.cufe, trackId: document.trackId, statusCode: null, errors: [] };
@@ -201,14 +221,10 @@ export const invoiceApprovedOrder = async (env: Env, orderId: string, now: Date)
   }
   if (document.status !== 'pending') return;
 
-  if (order.currency !== 'COP') {
-    publishEvent({ event: 'invoice.deferred', orderId, number: documentNumber(document), reason: 'unsupported_currency' });
-    return;
-  }
-
   const program = await findProgram(env.DB, order.programCode);
   await attemptDocument(env, config, document, {
-    total: order.amount,
+    amount: order.amount,
+    currency: order.currency,
     item: { code: order.programCode, description: program?.description ?? order.programCode },
     paymentMeansCode: (order.paymentMethod && invoicePaymentMeans[order.paymentMethod]) || DEFAULT_PAYMENT_MEANS,
   });
