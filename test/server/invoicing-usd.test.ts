@@ -4,6 +4,7 @@ import app from '../../src/server/index';
 import { invoicePolling } from '../../src/config/dian';
 import { APPROVED_SALE_BODY, APPROVED_SALE_SIGNATURE, TEST_IDENTITY_KEY, TEST_SECRET_KEY } from '../fixtures/bold';
 import { TEST_CERTIFICATE_PEM } from '../fixtures/dian-certificate';
+import { loggedEvents } from '../fixtures/events';
 
 const HAB_URL = 'https://vpfe-hab.dian.gov.co/WcfDianCustomerServices.svc';
 const TRM_URL = 'https://www.datos.gov.co/resource/32sa-8pi3.json';
@@ -123,15 +124,6 @@ const invoiceDocument = () =>
   env.DB.prepare('SELECT status, attempts, number FROM electronic_documents WHERE order_id = ?')
     .bind('SQUAI-ONE-TEST')
     .first<Record<string, unknown>>();
-
-const loggedEvents = (spy: { mock: { calls: unknown[][] } }) =>
-  spy.mock.calls.flatMap(([line]) => {
-    try {
-      return [JSON.parse(String(line)) as Record<string, unknown>];
-    } catch {
-      return [];
-    }
-  });
 
 const pollingDefaults = { ...invoicePolling };
 beforeAll(() => {

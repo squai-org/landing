@@ -13,6 +13,7 @@ import {
   TEST_SECRET_KEY,
 } from '../fixtures/bold';
 import { TEST_CERTIFICATE_PEM } from '../fixtures/dian-certificate';
+import { loggedEvents, loggedText } from '../fixtures/events';
 
 const HAB_URL = 'https://vpfe-hab.dian.gov.co/WcfDianCustomerServices.svc';
 const PROD_URL = 'https://vpfe.dian.gov.co/WcfDianCustomerServices.svc';
@@ -129,16 +130,7 @@ const seedOrder = async (orderId: string) => {
     .run();
 };
 
-const events = (spy: { mock: { calls: unknown[][] } }) =>
-  spy.mock.calls
-    .map(([line]) => {
-      try {
-        return JSON.parse(String(line)) as Record<string, unknown>;
-      } catch {
-        return null;
-      }
-    })
-    .filter((event): event is Record<string, unknown> => event !== null);
+const events = loggedEvents;
 
 const pollingDefaults = { ...invoicePolling };
 beforeAll(() => {

@@ -159,6 +159,7 @@ const faultReason = (xml: string): string => textOf(xml, 'Text') || textOf(xml, 
 export interface DianClientOptions {
   url: string;
   certificate: string;
+  timeoutMs?: number;
 }
 
 export interface DianFile {
@@ -166,7 +167,7 @@ export interface DianFile {
   content: Uint8Array;
 }
 
-export const createDianClient = ({ url, certificate }: DianClientOptions) => {
+export const createDianClient = ({ url, certificate, timeoutMs }: DianClientOptions) => {
   let signingCertificate: Promise<SigningCertificate> | undefined;
 
   const call = async (method: DianMethod, body: XmlElement): Promise<string> => {
@@ -178,6 +179,7 @@ export const createDianClient = ({ url, certificate }: DianClientOptions) => {
         accept: 'application/soap+xml, text/xml',
       },
       body: await signedEnvelope(method, body, url, await signingCertificate),
+      signal: timeoutMs === undefined ? undefined : AbortSignal.timeout(timeoutMs),
     });
     const xml = await response.text();
     if (!response.ok || elementsByLocalName(xml, 'Fault').length > 0) {

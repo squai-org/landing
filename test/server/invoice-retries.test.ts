@@ -11,6 +11,7 @@ import {
   VOID_APPROVED_SIGNATURE,
 } from '../fixtures/bold';
 import { TEST_CERTIFICATE_PEM } from '../fixtures/dian-certificate';
+import { loggedEvents } from '../fixtures/events';
 
 const HAB_URL = 'https://vpfe-hab.dian.gov.co/WcfDianCustomerServices.svc';
 const WCF_NS = 'http://wcf.dian.colombia';
@@ -115,15 +116,7 @@ const documents = async () =>
   ).results;
 
 const alerts = (spy: { mock: { calls: unknown[][] } }) =>
-  spy.mock.calls
-    .map(([line]) => {
-      try {
-        return JSON.parse(String(line)) as Record<string, unknown>;
-      } catch {
-        return null;
-      }
-    })
-    .filter((event): event is Record<string, unknown> => event?.event === 'invoice.alert');
+  loggedEvents(spy).filter((event) => event.event === 'invoice.alert');
 
 const sentMethods = (dian: Dian) => dian.calls.map((call) => call.method);
 
@@ -185,6 +178,19 @@ describe('reintentos de facturas en el cron', () => {
 
     expect(sentMethods(dian)).toEqual(['GetStatus']);
     expect(await documents()).toMatchObject([{ status: 'accepted' }]);
+  });
+
+  it('no envia ni reenvia la factura de una orden que Bold anulo', async () => {
+    const dian = mockDian({ down: true });
+    await postWebhook(APPROVED_SALE_BODY, APPROVED_SALE_SIGNATURE);
+    await postWebhook(VOID_APPROVED_BODY, VOID_APPROVED_SIGNATURE);
+    dian.down = false;
+    dian.calls = [];
+
+    await runCron(later(1));
+
+    expect(dian.calls).toEqual([]);
+    expect(await documents()).toMatchObject([{ status: 'pending', attempts: 1 }]);
   });
 
   it('no reintenta un documento recien intentado', async () => {

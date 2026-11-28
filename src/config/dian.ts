@@ -31,3 +31,9 @@ export const invoiceRetry = {
   batch: 20,
   stuckAfterHours: 24,
 };
+
+export const invoiceAttachmentTimeout = {
+  confirmationMs: 4000,
+};
+
+export const TRM_DATASET_URL = 'https://www.datos.gov.co/resource/32sa-8pi3.json';

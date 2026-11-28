@@ -11,13 +11,17 @@ export interface InvoiceEmailAttachment {
   attachment: BrevoAttachment;
 }
 
-export const invoiceAttachment = async (env: Env, orderId: string): Promise<InvoiceEmailAttachment> => {
+export const invoiceAttachment = async (
+  env: Env,
+  orderId: string,
+  options: { timeoutMs?: number } = {},
+): Promise<InvoiceEmailAttachment> => {
   const document = await findDocument(env.DB, orderId, 'invoice');
   if (!document?.cufe || document.status !== 'accepted') throw new Error(`La factura de ${orderId} no esta aceptada`);
   if (!env.DIAN_CONFIG || !env.DIAN_CERTIFICATE) throw new Error('Faltan DIAN_CONFIG o DIAN_CERTIFICATE');
 
   const config = parseDianConfig(env.DIAN_CONFIG);
-  const dian = createDianClient({ url: config.url, certificate: env.DIAN_CERTIFICATE });
+  const dian = createDianClient({ url: config.url, certificate: env.DIAN_CERTIFICATE, timeoutMs: options.timeoutMs });
   const [invoiceXml, status] = await Promise.all([dian.getXmlByDocumentKey(document.cufe), dian.getStatus(document.cufe)]);
   if (status.state !== 'accepted' || !status.applicationResponse) {
     throw new Error(`La DIAN no entrego la respuesta de validacion de ${orderId}`);

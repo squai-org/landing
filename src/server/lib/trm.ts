@@ -1,6 +1,5 @@
 import { z } from 'zod';
-
-const TRM_DATASET_URL = 'https://www.datos.gov.co/resource/32sa-8pi3.json';
+import { TRM_DATASET_URL } from '../../config/dian';
 
 const trmRows = z.array(z.object({ valor: z.string() }));
 

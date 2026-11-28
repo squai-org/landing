@@ -56,7 +56,7 @@ export const invoicingMode = (env: Env, now: Date): Invoicing => {
   return { mode: 'on', config };
 };
 
-const documentNumber = (document: Pick<ElectronicDocumentRecord, 'prefix' | 'number'>) => `${document.prefix}${document.number}`;
+const prefixedNumberOf = (document: Pick<ElectronicDocumentRecord, 'prefix' | 'number'>) => `${document.prefix}${document.number}`;
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -168,6 +168,11 @@ const transmit = async (
   Object.assign(outcome, await pollTestSet(dian, submission.trackId));
 };
 
+const MASKED_BUYER_DOCUMENT = '[documento del comprador]';
+
+const maskBuyerDocument = (errors: string[], buyer: InvoiceBuyer | undefined): string[] =>
+  buyer ? errors.map((error) => error.split(buyer.documentNumber).join(MASKED_BUYER_DOCUMENT)) : errors;
+
 const attemptDocument = async (
   env: Env,
   config: DianConfig,
@@ -182,10 +187,11 @@ const attemptDocument = async (
   } catch (error) {
     outcome.errors = [...outcome.errors, errorMessage(error)];
   }
+  outcome.errors = maskBuyerDocument(outcome.errors, sale.buyer);
 
   await recordDocumentState(env.DB, document.id, { ...outcome, countsAttempt: true }, new Date());
 
-  const number = documentNumber(document);
+  const number = prefixedNumberOf(document);
   publishEvent({
     event: 'invoice.attempt',
     orderId: document.orderId,
@@ -272,11 +278,11 @@ const retryDocuments = async (env: Env, now: Date): Promise<void> => {
   for (const document of candidates) {
     try {
       const order = await findOrderByOrderId(env.DB, document.orderId);
-      if (!order) continue;
+      if (order?.status !== 'approved') continue;
 
       await attemptDocument(env, config, document, await saleOf(env, order));
     } catch (error) {
-      console.error(`El cron no pudo reintentar la factura de ${document.orderId}:`, error);
+      publishEvent({ event: 'invoice.failure', stage: 'retry', orderId: document.orderId, detail: errorMessage(error) });
     }
   }
 };
@@ -289,7 +295,7 @@ const alertStuckDocuments = async (env: Env, now: Date): Promise<void> => {
       event: 'invoice.alert',
       reason: 'stuck',
       orderId: document.orderId,
-      number: documentNumber(document),
+      number: prefixedNumberOf(document),
       cufe: document.cufe,
       detail: `Documento ${document.kind} en estado ${document.status} desde hace mas de ${invoiceRetry.stuckAfterHours} h`,
     });
@@ -309,7 +315,7 @@ export const alertVoidedInvoice = async (env: Env, orderId: string): Promise<voi
     event: 'invoice.alert',
     reason: 'voided_invoiced',
     orderId,
-    number: documentNumber(invoice),
+    number: prefixedNumberOf(invoice),
     cufe: invoice.cufe,
     detail: `Bold anulo una venta con factura en estado ${invoice.status}; emitir la nota credito a mano`,
   });

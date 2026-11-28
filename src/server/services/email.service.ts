@@ -1,9 +1,11 @@
 import { checkout, resumeUrl, type Tax } from '../../config/checkout';
+import { invoiceAttachmentTimeout } from '../../config/dian';
 import { email } from '../../config/email';
 import { legalPaths } from '../../config/legal';
 import { SITE_URL } from '../../config/site';
 import { sendBrevoTemplateEmail, type BrevoAttachment } from '../lib/brevo';
 import { company, confirmationEmailCopy as copy } from '../lib/copy';
+import { publishEvent } from '../lib/events';
 import { before, DAY_MS, HOUR_MS, MINUTE_MS } from '../lib/time';
 import {
   attachInvoiceToConfirmation,
@@ -140,6 +142,7 @@ const brevoTemplate = (env: Env, kind: EmailKind): BrevoTemplate | null => {
   const apiKey = env.BREVO_API_KEY;
   const templateId = email.templates[kind];
 
+  if (kind === 'invoice' && templateId === null) return null;
   if (!apiKey || !templateId) {
     console.error(`BREVO_API_KEY o la plantilla de ${kind} no configurados: no se envia ni se reclama ese correo.`);
     return null;
@@ -172,11 +175,11 @@ const claim = async (
 
 const errorReason = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
-const prepareInvoice = async (env: Env, orderId: string): Promise<InvoiceEmailAttachment | Error> => {
+const prepareInvoice = async (env: Env, orderId: string, timeoutMs?: number): Promise<InvoiceEmailAttachment | Error> => {
   try {
-    return await invoiceAttachment(env, orderId);
+    return await invoiceAttachment(env, orderId, { timeoutMs });
   } catch (error) {
-    console.error(`No se pudo armar la factura adjunta de ${orderId}: ${errorReason(error)}`);
+    publishEvent({ event: 'invoice.failure', stage: 'attachment', orderId, detail: errorReason(error) });
     return error instanceof Error ? error : new Error(String(error));
   }
 };
@@ -210,7 +213,11 @@ const deliver = async (
     return true;
   } catch (error) {
     const reason = errorReason(error);
-    console.error(`Brevo no envio el correo ${message.kind} de ${message.orderId}: ${reason}`);
+    if (message.kind === 'invoice') {
+      publishEvent({ event: 'invoice.failure', stage: 'email', orderId: message.orderId, detail: `Brevo no envio el correo: ${reason}` });
+    } else {
+      console.error(`Brevo no envio el correo ${message.kind} de ${message.orderId}: ${reason}`);
+    }
     await recordEmailResult(db, key, { status: 'failed', error: reason.slice(0, 500) }, now);
     return false;
   }
@@ -219,7 +226,7 @@ const deliver = async (
 const confirmationInvoice = async (env: Env, orderId: string): Promise<BrevoAttachment | undefined> => {
   if (!(await attachInvoiceToConfirmation(env.DB, orderId))) return undefined;
 
-  const invoice = await prepareInvoice(env, orderId);
+  const invoice = await prepareInvoice(env, orderId, invoiceAttachmentTimeout.confirmationMs);
   if (!(invoice instanceof Error)) return invoice.attachment;
 
   await detachInvoiceFromConfirmation(env.DB, orderId);
@@ -332,7 +339,7 @@ export const retryInvoiceEmails = async (env: Env, now: Date): Promise<void> => 
 
       await deliverInvoice(env, template, data, now);
     } catch (error) {
-      console.error(`El cron no pudo enviar la factura de ${orderId}:`, error);
+      publishEvent({ event: 'invoice.failure', stage: 'email', orderId, detail: errorReason(error) });
     }
   }
 };

@@ -1,6 +1,7 @@
 import { parseArgs } from 'node:util';
 import { dianIssuer } from '../src/config/dian.ts';
 import {
+  BUYER_DOCUMENT_TYPES,
   buildCreditNote,
   buildDebitNote,
   buildElectronicDocument,
@@ -17,6 +18,8 @@ const USAGE = [
   '      [--credit-prefix NC] [--debit-prefix ND] [--total <COP>]',
   '  node scripts/dian-documents.mjs nota-credito --consecutive <numero de la nota> --invoice-number <numero de la factura>',
   '      --invoice-cufe <CUFE> --invoice-date <AAAA-MM-DD> --total <COP de la factura> [--prefix NC] [--reason <texto>]',
+  '      [--buyer-type <cc|ce|nit|passport|foreign_id|foreign_nit> --buyer-number <documento> --buyer-name <nombre>',
+  '       --buyer-email <correo> [--buyer-company <razon social, solo nit>]] [--currency USD --trm <TRM de la factura>]',
   'Opciones comunes: [--poll-ms <ms>] [--max-polls <n>]',
 ].join('\n');
 
@@ -32,6 +35,13 @@ const OPTIONS = {
   'invoice-cufe': { type: 'string' },
   'invoice-date': { type: 'string' },
   reason: { type: 'string', default: 'Anulacion de la factura electronica por reverso de la venta' },
+  'buyer-type': { type: 'string' },
+  'buyer-number': { type: 'string' },
+  'buyer-name': { type: 'string' },
+  'buyer-email': { type: 'string' },
+  'buyer-company': { type: 'string' },
+  currency: { type: 'string', default: 'COP' },
+  trm: { type: 'string' },
   'poll-ms': { type: 'string', default: '5000' },
   'max-polls': { type: 'string', default: '60' },
 };
@@ -52,6 +62,51 @@ const positiveInteger = (name, value) => {
   const number = Number(value);
   if (!Number.isSafeInteger(number) || number <= 0) throw new Error(`--${name} debe ser un entero positivo.\n${USAGE}`);
   return number;
+};
+
+const DECIMAL_WITH_CENTS = /^\d+(\.\d{1,2})?$/;
+
+const copAmount = (name, value) => {
+  if (!DECIMAL_WITH_CENTS.test(value ?? '') || Number(value) <= 0) {
+    throw new Error(`--${name} debe ser un valor en COP mayor que cero, con hasta dos decimales.
+${USAGE}`);
+  }
+  return Number(value);
+};
+
+const BUYER_OPTIONS = ['buyer-type', 'buyer-number', 'buyer-name', 'buyer-email', 'buyer-company'];
+
+const buyerFrom = (values) => {
+  const documentType = values['buyer-type'];
+  if (!documentType) {
+    const stray = BUYER_OPTIONS.find((name) => values[name]);
+    if (stray) throw new Error(`--${stray} requiere --buyer-type.
+${USAGE}`);
+    return undefined;
+  }
+  if (!BUYER_DOCUMENT_TYPES.includes(documentType)) {
+    throw new Error(`--buyer-type debe ser uno de ${BUYER_DOCUMENT_TYPES.join(', ')}`);
+  }
+  if (documentType !== 'nit' && values['buyer-company']) throw new Error('--buyer-company solo aplica con --buyer-type nit');
+  return {
+    documentType,
+    documentNumber: required(values, 'buyer-number'),
+    companyName: documentType === 'nit' ? required(values, 'buyer-company') : null,
+    name: required(values, 'buyer-name'),
+    email: required(values, 'buyer-email'),
+  };
+};
+
+const exchangeRateFrom = (values, invoiceDate) => {
+  if (values.currency === 'COP') {
+    if (values.trm) throw new Error('--trm solo aplica con --currency USD');
+    return undefined;
+  }
+  if (values.currency !== 'USD') throw new Error('--currency debe ser COP o USD');
+  if (!DECIMAL_WITH_CENTS.test(values.trm ?? '') || Number(values.trm) <= 0) {
+    throw new Error('--currency USD exige --trm: la TRM con la que se emitio la factura, con hasta dos decimales');
+  }
+  return { targetCurrency: 'USD', rate: Number(values.trm), date: invoiceDate };
 };
 
 const matching = (name, value, pattern, description) => {
@@ -135,7 +190,7 @@ const sendInvoice = async (context, values, timing) => {
   const consecutive = positiveInteger('consecutive', required(values, 'consecutive'));
   const document = await buildElectronicDocument(
     {
-      ...documentBase(context, positiveInteger('total', values.total), consecutive),
+      ...documentBase(context, copAmount('total', values.total), consecutive),
       consecutive,
       resolution: context.config.resolution,
     },
@@ -162,9 +217,10 @@ const sendInvoice = async (context, values, timing) => {
 const invoiceBlock = (resolution, values) => {
   const from = positiveInteger('invoice-from', required(values, 'invoice-from'));
   const to = from + SET.invoices - 1;
-  if (from <= resolution.from || to > resolution.to) {
+  const midpoint = Math.ceil((resolution.from + resolution.to) / 2);
+  if (from < midpoint || to > resolution.to) {
     throw new Error(
-      `--invoice-from debe dejar las ${SET.invoices} facturas dentro de ${resolution.prefix}${resolution.from + 1}..${resolution.prefix}${resolution.to}: el Worker numera desde ${resolution.prefix}${resolution.from} hacia arriba`,
+      `--invoice-from debe dejar las ${SET.invoices} facturas dentro de ${resolution.prefix}${midpoint}..${resolution.prefix}${resolution.to}: el Worker numera desde ${resolution.prefix}${resolution.from} hacia arriba y el set usa la mitad alta del rango`,
     );
   }
   return from;
@@ -175,7 +231,7 @@ const sendTestSet = async (context, values, timing) => {
   const { resolution } = context.config;
   const invoiceFrom = invoiceBlock(resolution, values);
   const noteFrom = positiveInteger('note-from', required(values, 'note-from'));
-  const total = positiveInteger('total', values.total);
+  const total = copAmount('total', values.total);
   report('Bloque de facturas', `${resolution.prefix}${invoiceFrom}..${resolution.prefix}${invoiceFrom + SET.invoices - 1}`);
 
   const invoices = [];
@@ -227,9 +283,13 @@ const sendCreditNote = async (context, values, timing) => {
     cufe: matching('invoice-cufe', required(values, 'invoice-cufe'), /^[0-9a-f]{96}$/, 'el CUFE de 96 caracteres hexadecimales'),
     issueDate: matching('invoice-date', required(values, 'invoice-date'), /^\d{4}-\d{2}-\d{2}$/, 'una fecha AAAA-MM-DD'),
   };
+  const buyer = buyerFrom(values);
+  const exchangeRate = exchangeRateFrom(values, invoice.issueDate);
   const document = await buildCreditNote(
     {
-      ...documentBase(context, positiveInteger('total', required(values, 'total')), consecutive),
+      ...documentBase(context, copAmount('total', required(values, 'total')), consecutive),
+      buyer,
+      exchangeRate,
       consecutive,
       prefix: values.prefix,
       invoice,

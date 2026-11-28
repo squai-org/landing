@@ -179,10 +179,12 @@ describe('set de pruebas de habilitacion', () => {
     const env = environment(await listen(dian));
 
     const atWorkerStart = await runScript(['set', '--invoice-from', '990000000', '--note-from', '1'], env);
+    const belowMidpoint = await runScript(['set', '--invoice-from', '992499999', '--note-from', '1'], env);
     const pastRange = await runScript(['set', '--invoice-from', '994999990', '--note-from', '1'], env);
     const missing = await runScript(['set', '--note-from', '1'], env);
 
-    for (const result of [atWorkerStart, pastRange, missing]) expect(result.code).not.toBe(0);
+    for (const result of [atWorkerStart, belowMidpoint, pastRange, missing]) expect(result.code).not.toBe(0);
+    expect(`${belowMidpoint.stdout}${belowMidpoint.stderr}`).toContain('SETP992500000');
     expect(`${missing.stdout}${missing.stderr}`).toContain('--invoice-from');
     expect(requests).toHaveLength(0);
   });
@@ -223,6 +225,84 @@ describe('nota credito manual por voided_invoiced', () => {
     expect(output).toMatch(/CUDE: [0-9a-f]{96}/);
     expect(output).toContain('accepted');
     expectNoSecrets(output, env);
+  });
+
+  const sendNote = async (extra: string[], total = '399000') => {
+    const { server: dian, requests } = fakeDian();
+    const env = environment(await listen(dian), null);
+    const result = await runScript([...args.map((arg) => (arg === '399000' ? total : arg)), ...extra], env);
+    return { ...result, document: requests[0]?.document ?? '', requests };
+  };
+
+  const buyerArgs = (type: string, number: string) => [
+    '--buyer-type',
+    type,
+    '--buyer-number',
+    number,
+    '--buyer-name',
+    'Ana Maria Rios',
+    '--buyer-email',
+    'ana@empresa.co',
+  ];
+
+  const taxTotal = (xml: string) => /<cac:TaxTotal>[\s\S]*?<\/cac:TaxTotal>/.exec(xml)?.[0] ?? '';
+
+  it('anula la factura de un comprador identificado con su documento y un total con centavos', async () => {
+    const { code, document } = await sendNote(buyerArgs('cc', '1020304050'), '1234567.89');
+
+    expect(code).toBe(0);
+    expect(document).toContain('schemeName="13">1020304050</cbc:CompanyID>');
+    expect(document).toContain('<cbc:RegistrationName>Ana Maria Rios</cbc:RegistrationName>');
+    expect(document).not.toContain('222222222222');
+    expect(taxTotal(document)).toContain('<cbc:Percent>19.00</cbc:Percent>');
+    expect(document).toContain('<cbc:PayableAmount currencyID="COP">1234567.89</cbc:PayableAmount>');
+  });
+
+  it('con documento extranjero aplica la misma exencion de IVA que la factura', async () => {
+    const { code, document } = await sendNote(buyerArgs('passport', 'AB123456'));
+
+    expect(code).toBe(0);
+    expect(document).toContain('schemeName="41">AB123456</cbc:CompanyID>');
+    expect(taxTotal(document)).toContain('<cbc:Percent>0.00</cbc:Percent>');
+    expect(taxTotal(document)).toContain('<cbc:TaxAmount currencyID="COP">0.00</cbc:TaxAmount>');
+  });
+
+  it('con NIT exige la razon social y la usa como nombre del comprador', async () => {
+    const withoutCompany = await sendNote(buyerArgs('nit', '900373076'));
+    const withCompany = await sendNote([...buyerArgs('nit', '900373076'), '--buyer-company', 'Empresa de Prueba S.A.S.']);
+
+    expect(withoutCompany.code).not.toBe(0);
+    expect(withoutCompany.requests).toHaveLength(0);
+    expect(withCompany.code).toBe(0);
+    expect(withCompany.document).toContain('<cbc:RegistrationName>Empresa de Prueba S.A.S.</cbc:RegistrationName>');
+  });
+
+  it('para una venta en USD informa la TRM de la factura en la nota', async () => {
+    const { code, document } = await sendNote(['--currency', 'USD', '--trm', '4123.45', ...buyerArgs('passport', 'AB123456')], '411933.66');
+
+    expect(code).toBe(0);
+    expect(document).toContain('<cbc:TargetCurrencyCode>USD</cbc:TargetCurrencyCode>');
+    expect(document).toContain('<cbc:CalculationRate>4123.45</cbc:CalculationRate>');
+    expect(document).toMatch(/<cac:PaymentExchangeRate>[\s\S]*<cbc:Date>2026-11-20<\/cbc:Date>/);
+    expect(document).toContain('<cbc:PayableAmount currencyID="COP">411933.66</cbc:PayableAmount>');
+  });
+
+  it.each([
+    ['un tipo de documento desconocido', buyerArgs('dni', '123')],
+    ['USD sin TRM', ['--currency', 'USD']],
+    ['una TRM sin USD', ['--trm', '4123.45']],
+  ])('rechaza %s sin llamar a la DIAN', async (_label, extra) => {
+    const { code, requests } = await sendNote(extra);
+
+    expect(code).not.toBe(0);
+    expect(requests).toHaveLength(0);
+  });
+
+  it('rechaza un total con mas de dos decimales sin llamar a la DIAN', async () => {
+    const { code, requests } = await sendNote([], '399000.123');
+
+    expect(code).not.toBe(0);
+    expect(requests).toHaveLength(0);
   });
 
   it('rechaza un CUFE mal formado sin llamar a la DIAN', async () => {

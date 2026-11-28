@@ -27,3 +27,27 @@ _Evitar_: registro, matrícula
 **Precio de referencia**:
 El precio de lista que la página muestra tachado junto al Precio vigente, con el porcentaje de descuento que separa a ambos. Es un texto de la página, editable desde el CMS; no lo cobra el sistema ni crea Órdenes.
 _Evitar_: precio normal, precio anterior, precio tachado
+
+**Factura electrónica**:
+El documento que Squai emite ante la DIAN por cada Orden aprobada. Se numera con la Resolución de numeración vigente, se identifica por su CUFE y solo cuenta como emitida cuando la DIAN la acepta.
+_Evitar_: recibo, comprobante, factura de venta
+
+**Nota crédito**:
+El documento electrónico que anula una Factura electrónica ya emitida, por el mismo total y al mismo comprador. Se identifica por su CUDE. Hoy se emite a mano con el script cuando Bold anula una venta facturada.
+_Evitar_: devolución, reembolso, anulación
+
+**Consumidor final**:
+El comprador por defecto de una Factura electrónica cuando el Cliente no pidió factura a su nombre. Lleva el documento genérico `222222222222` de la DIAN.
+_Evitar_: cliente anónimo, sin datos
+
+**Resolución de numeración**:
+La autorización de la DIAN que fija el prefijo, el rango de consecutivos y las fechas de vigencia de las Facturas electrónicas. Fuera de su vigencia o con el rango agotado no se factura.
+_Evitar_: rango, consecutivo, resolución de facturación
+
+**CUFE / CUDE**:
+El código único, calculado con SHA-384, que identifica una Factura electrónica (CUFE) o una Nota crédito (CUDE) ante la DIAN. Con los mismos datos de entrada siempre da el mismo valor, por eso un reenvío conserva número y código.
+_Evitar_: hash, id de la factura
+
+**TRM**:
+La tasa representativa del mercado (COP por USD) del día de emisión en Colombia. Convierte el monto de una Orden en USD al total en COP de su Factura electrónica.
+_Evitar_: tasa de cambio, dólar del día

@@ -1,10 +1,11 @@
 import { createExecutionContext, createScheduledController, env, waitOnExecutionContext } from 'cloudflare:test';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import worker from '../../src/server/index';
-import { invoicePolling } from '../../src/config/dian';
+import { invoiceAttachmentTimeout, invoicePolling } from '../../src/config/dian';
 import { email } from '../../src/config/email';
 import { APPROVED_SALE_BODY, APPROVED_SALE_SIGNATURE, TEST_IDENTITY_KEY, TEST_SECRET_KEY } from '../fixtures/bold';
 import { TEST_CERTIFICATE_PEM } from '../fixtures/dian-certificate';
+import { loggedEvents } from '../fixtures/events';
 
 const HAB_URL = 'https://vpfe-hab.dian.gov.co/WcfDianCustomerServices.svc';
 const BREVO_URL = 'https://api.brevo.com/v3/smtp/email';
@@ -77,6 +78,7 @@ interface Outbound {
   brevo?: (message: BrevoMessage, sent: BrevoMessage[]) => Response;
   invoiceXmlMissing?: boolean;
   dianProcessingInline?: boolean;
+  invoiceXmlHangsOnce?: boolean;
 }
 
 interface BrevoMessage {
@@ -92,6 +94,7 @@ const brevoDown = () => new Response(JSON.stringify({ code: 'internal_error', me
 const mockOutbound = (options: Outbound = {}) => {
   const brevo: BrevoMessage[] = [];
   let sentInvoiceXml = '';
+  let invoiceXmlHung = false;
   let releaseDian = () => {};
   const dianGate = options.holdDianUntilConfirmation
     ? new Promise<void>((resolve) => {
@@ -122,6 +125,12 @@ const mockOutbound = (options: Outbound = {}) => {
         return new Response(envelope(method, `<b:DianResponse>${state}</b:DianResponse>`));
       }
       if (method === 'GetStatus') return new Response(envelope(method, accepted));
+      if (method === 'GetXmlByDocumentKey' && options.invoiceXmlHangsOnce && !invoiceXmlHung) {
+        invoiceXmlHung = true;
+        return new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () => reject(init.signal?.reason));
+        });
+      }
       if (method === 'GetXmlByDocumentKey') {
         return new Response(
           envelope(
@@ -178,14 +187,17 @@ const attachmentEntries = async (message: BrevoMessage | undefined) => {
 
 const templates = { ...email.templates };
 const pollingDefaults = { ...invoicePolling };
+const timeoutDefaults = { ...invoiceAttachmentTimeout };
 beforeAll(() => {
   email.templates.confirmation = CONFIRMATION_TEMPLATE;
   email.templates.invoice = INVOICE_TEMPLATE;
   invoicePolling.intervalMs = 0;
+  invoiceAttachmentTimeout.confirmationMs = 50;
 });
 afterAll(() => {
   Object.assign(email.templates, templates);
   Object.assign(invoicePolling, pollingDefaults);
+  Object.assign(invoiceAttachmentTimeout, timeoutDefaults);
 });
 
 beforeEach(async () => {
@@ -323,5 +335,61 @@ describe('factura adjunta en la confirmacion', () => {
       { kind: 'confirmation', status: 'sent', includes_invoice: 0 },
       { kind: 'invoice', status: 'failed' },
     ]);
+  });
+
+  it('si la DIAN tarda en entregar la factura, la confirmacion sale sin adjunto y la factura llega en un segundo correo', async () => {
+    const status: number[] = [];
+    const outbound = mockOutbound({
+      invoiceXmlHangsOnce: true,
+      brevo: (_message, sent) => {
+        const response = sent.length === 1 ? brevoDown() : brevoOk();
+        status.push(response.status);
+        return response;
+      },
+    });
+
+    await postWebhook();
+    await runCron();
+
+    const sent = delivered(outbound.brevo, status);
+    expect(sent.map((message) => [message.tags[0], message.attachment?.length])).toEqual([
+      ['confirmation', undefined],
+      ['invoice', 1],
+    ]);
+    expect(await emailRows()).toMatchObject([
+      { kind: 'confirmation', status: 'sent', includes_invoice: 0 },
+      { kind: 'invoice', status: 'sent' },
+    ]);
+  });
+
+  it('una falla al armar la factura se publica como evento de facturacion y no como console.error', async () => {
+    mockOutbound({ holdDianUntilConfirmation: true, invoiceXmlMissing: true });
+    const log = vi.spyOn(console, 'log');
+    const error = vi.spyOn(console, 'error');
+
+    await postWebhook();
+
+    expect(loggedEvents(log)).toContainEqual(
+      expect.objectContaining({ event: 'invoice.failure', stage: 'attachment', orderId: 'SQUAI-ONE-TEST', detail: expect.stringContaining('XML no encontrado') }),
+    );
+    expect(error).not.toHaveBeenCalled();
+  });
+});
+
+describe('sin plantilla de factura publicada', () => {
+  it('la confirmacion sale sin adjunto y el segundo correo se omite sin registrar errores', async () => {
+    email.templates.invoice = null;
+    try {
+      const outbound = mockOutbound({ holdDianUntilConfirmation: true });
+      const error = vi.spyOn(console, 'error');
+
+      await postWebhook();
+      await runCron();
+
+      expect(outbound.brevo.map((message) => message.tags[0])).toEqual(['confirmation']);
+      expect(error).not.toHaveBeenCalled();
+    } finally {
+      email.templates.invoice = INVOICE_TEMPLATE;
+    }
   });
 });

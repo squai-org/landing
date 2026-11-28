@@ -25,8 +25,17 @@ export interface InvoiceAlertEvent {
   errors?: string[];
 }
 
-export type BillingEvent = InvoiceAttemptEvent | InvoiceAlertEvent;
+export type InvoiceFailureStage = 'retry' | 'attachment' | 'email';
+
+export interface InvoiceFailureEvent {
+  event: 'invoice.failure';
+  stage: InvoiceFailureStage;
+  orderId: string;
+  detail: string;
+}
+
+export type BillingEvent = InvoiceAttemptEvent | InvoiceAlertEvent | InvoiceFailureEvent;
 
 export const publishEvent = (event: BillingEvent): void => {
-  console.log(JSON.stringify({ ...event, at: new Date().toISOString() }));
+  console.log({ ...event, at: new Date().toISOString() });
 };

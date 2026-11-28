@@ -29,9 +29,9 @@ node scripts/dian-documents.mjs set --invoice-from 994000001 --note-from 1
 ```
 
 - `--invoice-from` es obligatorio y fija el **bloque de numeración SETP del set**: las 30 facturas usan `SETP<invoice-from>` a `SETP<invoice-from + 29>`, consecutivas.
-- El Worker de TEST numera desde el `from` de la resolución (`990000000`) hacia arriba, una factura por compra de prueba. Para que los dos nunca choquen, el bloque del set va lejos de ese inicio, en la parte alta del rango (por ejemplo `994000001`). El script se niega a arrancar si el bloque empieza en el `from` de la resolución o por debajo, o si se sale del `to`.
+- El Worker de TEST numera desde el `from` de la resolución (`990000000`) hacia arriba, una factura por compra de prueba. Para que los dos nunca choquen, el bloque del set va en la mitad alta del rango (por ejemplo `994000001`). El script se niega a arrancar si el bloque empieza por debajo de la mitad del rango (`from + (to − from) / 2`, redondeado hacia arriba; `992500000` con la resolución de pruebas) o si se sale del `to`.
 - `--note-from` es obligatorio y fija el primer consecutivo de las notas. Las notas crédito salen como `NC<note-from>` a `NC<note-from + 9>` y las débito como `ND<note-from>` a `ND<note-from + 9>`. Los prefijos se cambian con `--credit-prefix` y `--debit-prefix`.
-- `--total` es el valor en COP con IVA incluido de cada documento (por defecto `10000`).
+- `--total` es el valor en COP con IVA incluido de cada documento, con hasta dos decimales (por defecto `10000`).
 - Primero envía las 30 facturas y espera su estado. Después envía las notas: cada nota crédito anula una de las facturas 1 a 10 del set y cada nota débito ajusta una de las facturas 11 a 20, con su número, CUFE y fecha de emisión.
 - Al final imprime una línea por documento (número, trackId, estado y errores de la DIAN) y un resumen con aceptados, rechazados y en proceso. Termina con código 0 solo si los 50 quedan aceptados.
 - Si hay que repetir el set, se usa un bloque nuevo que no se haya enviado (por ejemplo `--invoice-from 994000031 --note-from 11`): la DIAN no acepta dos veces el mismo número.
@@ -43,6 +43,8 @@ Cuando el resumen muestra los 50 aceptados, el estado del set se revisa en el po
 La alerta `invoice.alert` con motivo `voided_invoiced` sale cuando Bold anula (`VOID_APPROVED`) una venta que ya tenía factura. No hay nota crédito automática: se emite a mano con este procedimiento.
 
 1. **Reunir los datos de la factura anulada**: número (por ejemplo `SQ1001`), CUFE, fecha de emisión (`AAAA-MM-DD`) y total en COP con IVA incluido. Salen de la fila de la factura en la tabla `electronic_documents` de D1 (`prefix` + `number`, `cufe`, `issued_at`) y del total de la Orden. `issued_at` está en UTC: la fecha de emisión es la de Colombia (UTC−5), así que una factura emitida después de las 19:00 de Colombia queda con `issued_at` del día siguiente. La fecha y el total también se ven en el catálogo de la DIAN consultando el CUFE.
+   - **Comprador identificado**: si la Orden tiene `buyer_document_type`, la nota lleva el mismo comprador que la factura (su documento entra en el CUDE). Se pasan `--buyer-type` (`cc`, `ce`, `nit`, `passport`, `foreign_id` o `foreign_nit`), `--buyer-number` (`buyer_document_number`), `--buyer-name` (el nombre del Cliente), `--buyer-email` (su correo) y, solo con `nit`, `--buyer-company` (`buyer_company_name`). Con documento extranjero la nota aplica la misma exención de IVA que la factura. Sin estas opciones la nota sale a consumidor final.
+   - **Orden en USD**: la factura se emitió en COP con la TRM del día de emisión, y esa TRM no queda guardada en D1. El total en COP (`PayableAmount`) y la TRM (`CalculationRate` de `PaymentExchangeRate`) se toman del XML de la factura en el catálogo de la DIAN, y se pasan como `--total` (con centavos) y `--currency USD --trm <TRM>`. La nota informa la misma tasa con la fecha de emisión de la factura.
 2. **Elegir el consecutivo de la nota**: el siguiente número libre del prefijo de notas crédito (por defecto `NC`). El script no guarda las notas en D1, así que se lleva el registro de las notas emitidas fuera del sistema y se toma el siguiente.
 3. **Cargar las variables de entorno de producción** (ver arriba). `DIAN_CONFIG` de producción no trae `testSetId`, y por eso la nota sale por `SendBillSync` al ambiente de producción.
 4. **Emitir la nota**:
@@ -53,11 +55,20 @@ La alerta `invoice.alert` con motivo `voided_invoiced` sale cuando Bold anula (`
      --invoice-date 2026-11-20 --total 399000
    ```
 
+   Para una factura en USD a un comprador con pasaporte:
+
+   ```powershell
+   node scripts/dian-documents.mjs nota-credito --consecutive 2 `
+     --invoice-number SQ1002 --invoice-cufe <CUFE de 96 caracteres> `
+     --invoice-date 2026-11-20 --total 411933.66 --currency USD --trm 4123.45 `
+     --buyer-type passport --buyer-number AB123456 --buyer-name "Ana Maria Rios" --buyer-email ana@empresa.co
+   ```
+
    `--reason` cambia el texto de la discrepancia (por defecto, anulación por reverso de la venta) y `--prefix` el prefijo de la nota.
 5. **Revisar la salida**: imprime el ambiente, el número y el CUDE de la nota, la factura que anula y el estado que devuelve la DIAN. Si es `accepted`, se anota el número y el CUDE en el registro de notas emitidas.
 6. **Si la DIAN la rechaza**, la salida trae los códigos y mensajes de error. Se corrige la causa y se reenvía con el mismo consecutivo, porque un documento rechazado no queda registrado en la DIAN.
 
-La nota anula la factura completa (código de discrepancia `2`, anulación) por el mismo total, a consumidor final y con IVA del 19 % incluido, igual que la factura que genera hoy el módulo. Para facturas emitidas a un comprador identificado, la nota tiene que llevar el mismo comprador, y el módulo todavía no lo soporta.
+La nota anula la factura completa (código de discrepancia `2`, anulación) por el mismo total, con el mismo comprador y el mismo tratamiento de IVA que la factura: 19 % incluido, o exento cuando el documento del comprador es extranjero.
 
 Con un `DIAN_CONFIG` de habilitación (con `testSetId`), el mismo comando envía la nota a la DIAN de habilitación con `SendTestSetAsync`. Sirve para ensayar el procedimiento con una factura de TEST.
 

@@ -5,6 +5,7 @@ import { invoicePolling } from '../../src/config/dian';
 import { computeDocumentKey, nitCheckDigit } from '../../src/server/dian';
 import { APPROVED_SALE_BODY, APPROVED_SALE_SIGNATURE, TEST_IDENTITY_KEY, TEST_SECRET_KEY } from '../fixtures/bold';
 import { TEST_CERTIFICATE_PEM } from '../fixtures/dian-certificate';
+import { loggedText } from '../fixtures/events';
 
 const ORDER_ID = 'SQUAI-ONE-TEST';
 const BUYER_NAME = 'Ana Maria Rios';
@@ -211,5 +212,57 @@ describe('factura segun el comprador de la orden', () => {
       profileExecutionId: '2',
     });
     expect(value('cbc:UUID')).toBe(cufe);
+  });
+});
+
+describe('errores de la DIAN con el documento del comprador', () => {
+  const BUYER_CC = '1020304050';
+  const echo = `Regla: FAK24, Rechazo: el adquiriente ${BUYER_CC} no coincide con NumAdq ${BUYER_CC}`;
+
+  const rejectEchoingBuyer = (where: 'status' | 'fault') =>
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = input instanceof Request ? input.url : String(input);
+      if (url.startsWith('https://api.brevo.com')) return new Response('{}', { status: 201 });
+      if (/<wcf:contentFile>/.test(String(init?.body))) {
+        if (where === 'fault') {
+          return new Response(
+            `<s:Envelope xmlns:s="http://www.w3.org/2003/05/soap-envelope"><s:Body><s:Fault><s:Reason><s:Text>${echo}</s:Text></s:Reason></s:Fault></s:Body></s:Envelope>`,
+            { status: 500 },
+          );
+        }
+        return new Response(envelope('SendTestSetAsync', '<b:ErrorMessageList i:nil="true"/><b:ZipKey>zip-key</b:ZipKey>'));
+      }
+      return new Response(
+        envelope(
+          'GetStatusZip',
+          `<b:DianResponse><b:ErrorMessage xmlns:c="http://schemas.microsoft.com/2003/10/Serialization/Arrays"><c:string>${echo}</c:string></b:ErrorMessage><b:IsValid>false</b:IsValid><b:StatusCode>99</b:StatusCode><b:StatusDescription>Documento con errores en campos mandatorios.</b:StatusDescription></b:DianResponse>`,
+        ),
+      );
+    });
+
+  it.each(['status', 'fault'] as const)('un error de la DIAN (%s) nunca deja la cedula del comprador en logs ni en la base', async (where) => {
+    await seedOrder({ type: 'cc', number: BUYER_CC });
+    rejectEchoingBuyer(where);
+    const spies = (['log', 'info', 'warn', 'error'] as const).map((level) => vi.spyOn(console, level));
+    const ctx = createExecutionContext();
+
+    await app.request(
+      'https://squai.io/api/checkout/webhook',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-bold-signature': APPROVED_SALE_SIGNATURE },
+        body: APPROVED_SALE_BODY,
+      },
+      bindings,
+      ctx
+    );
+    await waitOnExecutionContext(ctx);
+
+    const stored = await env.DB.prepare('SELECT errors FROM electronic_documents WHERE order_id = ?').bind(ORDER_ID).first<{ errors: string }>();
+    const logged = loggedText(spies);
+    expect(stored?.errors).toContain('FAK24');
+    expect(logged).toContain('FAK24');
+    expect(stored?.errors).not.toContain(BUYER_CC);
+    expect(logged).not.toContain(BUYER_CC);
   });
 });
