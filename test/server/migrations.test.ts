@@ -479,3 +479,33 @@ describe('0011_electronic_documents', () => {
     ).rejects.toThrow();
   });
 });
+
+describe('0013_invoice_stuck_alerts', () => {
+  it('conserva los documentos existentes sin marca de alerta stuck', async () => {
+    await applyD1Migrations(
+      db(),
+      env.TEST_MIGRATIONS.filter((m) => m.name < '0013')
+    );
+    await db().batch([
+      db().prepare(
+        `INSERT INTO customers (email, full_name, country_code, phone, phone_e164)
+         VALUES ('ana@x.co', 'Ana', '+57', '3001112222', '+573001112222')`
+      ),
+      db().prepare(
+        `INSERT INTO orders (order_id, customer_id, program_code, amount, currency, tax)
+         VALUES ('squai-one-a', (SELECT id FROM customers), 'squai-one', 399000, 'COP', 'vat-19')`
+      ),
+      db().prepare(
+        `INSERT INTO electronic_documents (order_id, kind, prefix, number, status, issued_at)
+         VALUES ('squai-one-a', 'invoice', 'SETP', 990000000, 'sent', '2026-11-27T15:00:00.000Z')`
+      ),
+    ]);
+
+    await applyAll();
+
+    const document = await db()
+      .prepare(`SELECT number, status, stuck_alerted_at FROM electronic_documents`)
+      .first();
+    expect(document).toEqual({ number: 990000000, status: 'sent', stuck_alerted_at: null });
+  });
+});

@@ -1,4 +1,4 @@
-export type InvoiceAlertReason = 'resolution_invalid' | 'rejected';
+export type InvoiceAlertReason = 'resolution_invalid' | 'rejected' | 'stuck' | 'voided_invoiced';
 
 export type InvoiceStatus = 'pending' | 'sent' | 'accepted' | 'rejected';
 
