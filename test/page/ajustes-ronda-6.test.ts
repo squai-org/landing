@@ -32,10 +32,9 @@ describe('hero de la pagina principal', () => {
     html = await page('index.html');
   });
 
-  it('no tiene boton propio de pausa: lo controla el boton flotante global', () => {
+  it('no tiene boton propio de pausa', () => {
     expect(html).not.toContain('data-hero-animation-toggle');
     expect(html).not.toContain('hero-animation-toggle');
-    expect(html).toContain('data-motion-toggle');
   });
 });
 

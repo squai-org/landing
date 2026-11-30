@@ -82,18 +82,25 @@ describe('Es para ti como landing-design', () => {
     const content = rule(audienceCss, '.one-fit-content');
 
     expect(content).toMatch(/position: sticky/);
-    expect(content).toMatch(/top: 0/);
     expect(content).toMatch(/min-height: 100svh/);
-    expect(content).toMatch(/padding-block: var\(--section-py\)/);
+    expect(content).toMatch(/padding-block: min\(var\(--section-py\), 5svh\)/);
   });
 
-  it('bajo 1024 px el aire vertical se ajusta al alto para que la vista fija quepa a 360x640, sin tocar la tipografia', () => {
-    const compact = audienceCss.slice(audienceCss.indexOf('@media (max-width: 1023px)'));
+  it('a cualquier ancho el aire vertical se ajusta al alto, sin tocar la tipografia', () => {
+    expect(rule(audienceCss, '.one-fit-heading')).toMatch(/margin: 0 auto min\(calc\(var\(--u\) \* 64\), 4svh\)/);
+    expect(rule(audienceCss, '.one-fit-bottom')).toMatch(/margin: min\(calc\(var\(--u\) \* 64\), 4svh\) auto 0/);
+    expect(audienceCss).not.toMatch(/font-size: [^;]*svh/);
+  });
 
-    expect(compact).toMatch(/\.one-fit-content \{ padding-block: min\(var\(--section-py\), 5svh\); \}/);
-    expect(compact).toMatch(/\.one-fit-heading \{ margin-bottom: min\(calc\(var\(--u\) \* 64\), 4svh\); \}/);
-    expect(compact).toMatch(/\.one-fit-bottom \{ margin-top: min\(calc\(var\(--u\) \* 64\), 4svh\); \}/);
-    expect(compact).not.toMatch(/font-size/);
+  it('si el bloque fijo no cabe, se ancla por abajo: sale el titulo por arriba y el detalle sigue a la vista', () => {
+    expect(rule(audienceCss, '.one-fit-content')).toMatch(/top: calc\(var\(--fit-overflow, 0px\) \* -1\)/);
+    expect(audience).toMatch(/setProperty\('--fit-overflow'/);
+  });
+
+  it('el detalle reserva el alto del mas largo para que el bloque no salte al cambiar de perfil', () => {
+    expect(rule(audienceCss, '#fit-example')).toMatch(/display: grid/);
+    expect(rule(audienceCss, '.one-fit-example')).toMatch(/grid-area: 1 \/ 1/);
+    expect(rule(audienceCss, ".one-fit-example[data-shown='false']")).toMatch(/visibility: hidden/);
   });
 
   it('con el navbar visible en movil y tablet, el contenido fijo empieza debajo de el y aprieta su aire para seguir cabiendo', () => {
@@ -125,7 +132,19 @@ describe('Es para ti como landing-design', () => {
   it('el tramo de scroll da 70svh por perfil', () => {
     expect(rule(audienceCss, '.one-fit')).toMatch(/--fit-step: 70svh/);
     expect(rule(audienceCss, '.one-fit-runway')).toMatch(/height: calc\(var\(--fit-profiles\) \* var\(--fit-step\)\)/);
-    expect(audience).toMatch(/<div class="one-fit-runway" aria-hidden="true" data-fit-runway style=\{`--fit-profiles: \$\{fit\.profiles\.length\}`\}><\/div>/);
+    expect(audience).toMatch(/<div class="one-fit-runway" aria-hidden="true" data-fit-runway style=\{`--fit-profiles: \$\{fit\.profiles\.length\}`\}>/);
+  });
+
+  it('el snap es de proximidad, obliga a parar en cada perfil y el primero marca el inicio del tramo fijo', () => {
+    expect(audienceCss).toMatch(/@media \(min-height: 560px\) \{\s*:global\(html:has\(\.one-fit-snap\)\) \{ scroll-snap-type: y proximity; \}\s*\}/);
+    expect(rule(audienceCss, '.one-fit-snap')).toMatch(/top: calc\(var\(--fit-overflow, 0px\) \+ var\(--fit-index\) \* var\(--fit-step\)\)/);
+    expect(rule(audienceCss, '.one-fit-snap')).toMatch(/scroll-snap-align: start/);
+    expect(rule(audienceCss, '.one-fit-snap')).toMatch(/scroll-snap-stop: always/);
+  });
+
+  it('usa la escala por ancho de toda la pagina, sin una propia por alto', () => {
+    expect(audienceCss).not.toMatch(/--u:/);
+    expect(audienceCss).not.toMatch(/--fit-(w|h|py):/);
   });
 
   it('el scroll y el click se resuelven con el modulo puro del tramo', () => {

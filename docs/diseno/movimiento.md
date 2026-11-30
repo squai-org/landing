@@ -72,7 +72,7 @@ Scroll ligado (`useScroll` + `useTransform`): en el hero, con `offset ['start st
 
 - Con `prefers-reduced-motion: reduce` no hay squash, onda, press ni gestos de `motion`; `animateIn`/`animateOut` aplican el estado final sin animar y `revealOnView` no oculta nada.
 - La onda y el squash solo existen con puntero fino (`hover: hover` y `pointer: fine`), como en el diseño.
-- Lo ambiental (bloques que flotan, fondos, franjas) se pausa con el botón global (`html[data-motion='paused']` y `.ambient`). `motionAllowed()` devuelve falso si hay movimiento reducido o pausa global: úsalo antes de lanzar cualquier animación que no responda a un gesto del usuario.
+- Lo ambiental (bloques que flotan, fondos, franjas) se pausa con el estado global `html[data-motion='paused']` (`.ambient`); hoy no hay botón que lo active. `motionAllowed()` devuelve falso si hay movimiento reducido o pausa global: úsalo antes de lanzar cualquier animación que no responda a un gesto del usuario.
 
 ## CSP
 

@@ -13,10 +13,10 @@ export function scrollDrivesProfile(track: FitTrack): boolean {
 export function profileAt(scrollY: number, track: FitTrack): number {
   if (track.length <= 0) return 0;
   const progress = (scrollY - track.start) / track.length;
-  return clampProfile(Math.floor(progress * track.profiles), track.profiles);
+  return clampProfile(Math.round(progress * track.profiles), track.profiles);
 }
 
 export function scrollTopFor(profile: number, track: FitTrack): number {
   const slot = clampProfile(profile, track.profiles);
-  return track.start + (track.length * (slot + 0.5)) / track.profiles;
+  return track.start + (track.length * slot) / track.profiles;
 }

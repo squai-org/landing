@@ -65,26 +65,26 @@ const cardStyles = [
                         {mentor.profile.badge}
                       </div>
                     )}
-                    <div class="mentor-avatar">
-                      <img
-                        class:list={[style.crop && 'is-tight']}
-                        src={mentor.photo.src}
-                        width={mentor.photo.attributes.width}
-                        height={mentor.photo.attributes.height}
-                        alt={mentor.alt}
-                        loading="lazy"
-                        decoding="async"
-                      />
-                    </div>
                     <div class="mentor-frame" style={`--frame-bg:${style.frame}`}>
                       <div class="mentor-inner" style={`--inner-bg:${style.inner}`}>
                         <div class="mentor-head">
                           <h3 id={nameId} class="one-h3" style={`--name-chars:${mentor.name.length}`}>{mentor.name}</h3>
                           <p class="mentor-role">{mentor.role}</p>
                         </div>
-                        {mentor.profile ? (
-                          <>
-                            <div class="mentor-body">
+                        <div class="mentor-body">
+                          <div class="mentor-avatar">
+                            <img
+                              class:list={[style.crop && 'is-tight']}
+                              src={mentor.photo.src}
+                              width={mentor.photo.attributes.width}
+                              height={mentor.photo.attributes.height}
+                              alt={mentor.alt}
+                              loading="lazy"
+                              decoding="async"
+                            />
+                          </div>
+                          {mentor.profile ? (
+                            <>
                               <svg class="mentor-quote-mark" viewBox="0 0 64 64" aria-hidden="true" focusable="false" style={`color:${style.quoteMark}`}>
                                 <path
                                   fill="currentColor"
@@ -92,14 +92,12 @@ const cardStyles = [
                                 />
                               </svg>
                               <blockquote class="mentor-quote">“{mentor.profile.quote}”</blockquote>
-                            </div>
+                            </>
+                          ) : (
                             <p class="one-body mentor-bio">{mentor.bio}</p>
-                          </>
-                        ) : (
-                          <div class="mentor-body">
-                            <p class="one-body mentor-bio">{mentor.bio}</p>
-                          </div>
-                        )}
+                          )}
+                        </div>
+                        {mentor.profile && <p class="one-body mentor-bio">{mentor.bio}</p>}
                       </div>
                     </div>
                   </article>
@@ -141,9 +139,7 @@ const cardStyles = [
     background: var(--gold-9);
     color: var(--midnight);
     --mc-w: 421px;
-    --mc-min-h: 605px;
     --mc-avatar: 153px;
-    --mc-avatar-top: 156px;
     --mc-avatar-left: 57px;
     --mc-frame-pad: 18px;
     --mc-frame-radius: 42px;
@@ -199,8 +195,8 @@ const cardStyles = [
   .mentor-card-tilt:hover { rotate: 0deg; }
   .mentor-avatar {
     position: absolute;
-    top: 7.5rem;
-    left: -2.25rem;
+    top: 0;
+    left: calc((14px + 20px + 2.25rem) * -1);
     z-index: 30;
     width: 112px;
     height: 112px;
@@ -216,7 +212,6 @@ const cardStyles = [
     z-index: 10;
     display: flex;
     width: 100%;
-    min-height: 465px;
     padding: 14px;
     border-radius: 32px;
     background: var(--frame-bg);
@@ -225,7 +220,6 @@ const cardStyles = [
   .mentor-inner {
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
     gap: 12px;
     width: 100%;
     padding: 20px;
@@ -246,7 +240,7 @@ const cardStyles = [
     line-height: 1.25;
     color: var(--periwinkle-11);
   }
-  .mentor-body { position: relative; margin-block: auto; padding: 0.5rem 0 0.5rem 64px; }
+  .mentor-body { position: relative; min-height: 112px; padding: 0.5rem 0 0.5rem 64px; }
   .mentor-bio { line-height: 1.375; color: var(--neutral-12); }
   .mentor-stamp {
     position: absolute;
@@ -289,22 +283,18 @@ const cardStyles = [
     .mentor-body { padding-left: 72px; }
     .mentor-quote-mark { left: 56px; }
   }
-  @media (max-width: 379px) {
-    .mentor-avatar { top: 10rem; }
-  }
   @media (min-width: 640px) {
     .mentor-card { width: var(--mc-w); }
     .mentor-avatar {
-      top: var(--mc-avatar-top);
-      left: calc(var(--mc-avatar-left) * -1);
+      left: calc((var(--mc-frame-pad) + var(--mc-inner-pad) + var(--mc-avatar-left)) * -1);
       width: var(--mc-avatar);
       height: var(--mc-avatar);
     }
-    .mentor-frame { min-height: var(--mc-min-h); padding: var(--mc-frame-pad); border-radius: var(--mc-frame-radius); }
+    .mentor-frame { padding: var(--mc-frame-pad); border-radius: var(--mc-frame-radius); }
     .mentor-inner { padding: var(--mc-inner-pad); border-radius: var(--mc-inner-radius); }
     .mentor-head h3 { font-size: min(calc(clamp(1.7rem, 2.15vw, 2.3rem) * var(--mc-text-scale)), calc(100cqw / (var(--name-chars, 14) * 0.48))); }
     .mentor-role { font-size: 18px; }
-    .mentor-body { padding-left: 88px; }
+    .mentor-body { min-height: var(--mc-avatar); padding-left: 88px; }
     .mentor-stamp {
       top: -26px;
       right: -26px;

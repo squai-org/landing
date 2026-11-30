@@ -11,6 +11,13 @@ describe('sesiones del temario', () => {
     expect(syllabus).not.toContain('syllabus-cta');
     expect(syllabus).not.toMatch(/<Button variant="primary"/);
   });
+
+  it('el aire superior vive en la seccion, para que el salto del menu deje el titulo bajo el navbar como en las demas', () => {
+    const css = styleOf(syllabus);
+
+    expect(/\.syllabus \{[^}]*padding-top: var\(--books-header-pt\)/.test(css)).toBe(true);
+    expect(/\.syllabus-header \{[^}]*padding: 0 var\(--gutter\) var\(--books-header-pb\)/.test(css)).toBe(true);
+  });
 });
 
 describe('flechas del carrusel de sesiones', () => {
@@ -84,22 +91,6 @@ describe('personajes de Presentacion', () => {
   });
 });
 
-describe('boton Pausar animaciones', () => {
-  const css = read('src/styles/motion.css');
-  const rule = /\n\.motion-toggle \{([^}]*)\}/.exec(css)?.[1] ?? '';
-
-  it('no tiene borde ni contorno en reposo y se separa del fondo con la misma sombra que volver arriba', () => {
-    expect(rule).toContain('border: 0;');
-    expect(rule).not.toMatch(/border: \d+px|outline:/);
-    expect(rule).toContain('box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);');
-  });
-
-  it('conserva el foco visible por teclado', () => {
-    expect(css).not.toMatch(/\.motion-toggle:focus(-visible)? \{[^}]*outline: (none|0)/);
-    expect(read('src/styles/global.css')).toMatch(/:focus-visible \{[^}]*outline: 2px solid/);
-  });
-});
-
 describe('union entre Mentores y Testimonios', () => {
   const quotes = styleOf(read('src/components/OneTestimonials.astro'));
   const team = styleOf(read('src/components/OneTeam.astro'));
@@ -138,5 +129,22 @@ describe('Testimonios', () => {
     expect(source).toMatch(/<li class="one-quote-item one-card-host"/);
     expect(source).toMatch(/<OneCornerBlocks preset=\{style\.preset\} color=\{style\.block\} hoverOnly \/>/);
     expect(css).not.toMatch(/one-corner-blocks|@keyframes/);
+  });
+});
+
+describe('tarjetas de mentores', () => {
+  const source = read('src/components/OneTeam.astro');
+  const team = styleOf(source);
+
+  it('no reparten aire sobrante entre nombre, cita y biografia', () => {
+    expect(/\.mentor-inner \{[^}]*justify-content: space-between/.test(team)).toBe(false);
+    expect(/\.mentor-body \{[^}]*margin-block: auto/.test(team)).toBe(false);
+    expect(/\.mentor-frame \{[^}]*min-height/.test(team)).toBe(false);
+  });
+
+  it('la foto va junto a la cita y el bloque mide al menos lo que la foto, para que no tape la biografia', () => {
+    expect(source).toMatch(/<div class="mentor-body">\s*<div class="mentor-avatar">/);
+    expect(/\.mentor-body \{[^}]*min-height: 112px/.test(team)).toBe(true);
+    expect(/\.mentor-body \{[^}]*min-height: var\(--mc-avatar\)/.test(team)).toBe(true);
   });
 });

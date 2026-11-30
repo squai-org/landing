@@ -1,16 +1,10 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { decodeHtml, service } from './content';
+import { decodeHtml, sectionOf, service } from './content';
 
 const dist = path.join(import.meta.dirname, '../../dist');
 const one = service('squai-one');
-
-const sectionOf = (html: string, id: string) => {
-  const start = html.indexOf(`<section id="${id}"`);
-  if (start === -1) throw new Error(`Sin <section id="${id}"> en el HTML`);
-  return html.slice(start, html.indexOf('</section>', start));
-};
 
 const count = (fragment: string, pattern: RegExp) => fragment.match(pattern)?.length ?? 0;
 
@@ -47,13 +41,13 @@ describe('Squai One: para quien es, como funciona y temario', () => {
     expect(count(syllabus, classed('session-slide-meta'))).toBe(0);
   });
 
-  it('Es para ti no lleva tarjetas de requisitos ni el cierre de bases', () => {
+  it('Es para ti no lleva tarjetas de requisitos, cierre de bases ni CTA', () => {
     const fit = sectionOf(page, 'para-quien');
 
     expect(fit).not.toContain('one-fit-pair');
     expect(fit).not.toContain('one-fit-card');
     expect(fit).not.toContain('one-needs');
-    expect(decodeHtml(fit)).toContain(one.cta.label);
+    expect(fit).not.toMatch(/data-open-modal=|data-scroll-to=/);
   });
 
   it('el boton de inscripcion del Equipo va despues de la lista de mentores', () => {
