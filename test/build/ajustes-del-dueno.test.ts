@@ -11,6 +11,13 @@ describe('sesiones del temario', () => {
     expect(syllabus).not.toContain('syllabus-cta');
     expect(syllabus).not.toMatch(/<Button variant="primary"/);
   });
+
+  it('el aire superior vive en la seccion, para que el salto del menu deje el titulo bajo el navbar como en las demas', () => {
+    const css = styleOf(syllabus);
+
+    expect(/\.syllabus \{[^}]*padding-top: var\(--books-header-pt\)/.test(css)).toBe(true);
+    expect(/\.syllabus-header \{[^}]*padding: 0 var\(--gutter\) var\(--books-header-pb\)/.test(css)).toBe(true);
+  });
 });
 
 describe('flechas del carrusel de sesiones', () => {

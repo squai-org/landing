@@ -124,6 +124,7 @@ const { ui } = await getSiteContent();
   .syllabus {
     position: relative;
     width: 100%;
+    padding-top: var(--books-header-pt);
     padding-bottom: var(--books-pb);
     overflow: clip;
     background: #fff;
@@ -133,7 +134,7 @@ const { ui } = await getSiteContent();
   .syllabus-header {
     position: relative;
     z-index: 10;
-    padding: var(--books-header-pt) var(--gutter) var(--books-header-pb);
+    padding: 0 var(--gutter) var(--books-header-pb);
     text-align: center;
   }
   .syllabus-heading {
