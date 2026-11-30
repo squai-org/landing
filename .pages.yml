@@ -745,7 +745,7 @@ content:
             fields:
               - name: url
                 label: URL de YouTube
-                description: Acepta enlaces watch?v=, youtu.be/ o embed/. Déjala vacía mientras no haya video.
+                description: Acepta enlaces watch?v=, youtu.be/ o embed/. Si la dejas vacía, la sección del video no se muestra en la página.
                 type: string
               - name: title
                 label: Titular

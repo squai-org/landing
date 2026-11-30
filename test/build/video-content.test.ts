@@ -50,4 +50,15 @@ describe('campo del video de presentacion', () => {
 
     for (const field of ['url', ...Object.keys(videoCopy)]) expect(form).toContain(`- name: ${field}`);
   });
+
+  it('la descripcion del campo URL avisa que vacia oculta la seccion', async () => {
+    const pages = await readFile(path.join(root, '.pages.yml'), 'utf8');
+    const node = pages.slice(pages.indexOf('- name: one-video'));
+    const field = node.slice(node.indexOf('- name: url'), node.indexOf('- name: title'));
+    const description = field.match(/description: (.+)/)?.[1] ?? '';
+
+    expect(description).toMatch(/vac[ií]a/i);
+    expect(description).toMatch(/secci[oó]n/i);
+    expect(description).toMatch(/no se muestra|oculta/i);
+  });
 });
