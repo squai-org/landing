@@ -21,6 +21,7 @@ Squai's marketing site (https://squai.io): a static Astro site plus a lead-captu
 * `src/content/schema.ts` (Zod) is the editorial contract and is validated at build; a bad field fails the build. `.pages.yml` (Pages CMS forms) mirrors it, so change both in the same commit.
 * The canonical domain exists in two places that must match: `site` in `astro.config.mjs` and `SITE_URL` in `src/config/site.ts` (re-exported by `src/lib/seo.ts`).
 * Runtime config (API paths, booking URL) goes in `src/config/`, not in content.
+* Every new variable or secret: confirm in Cloudflare's current docs whether it is runtime (read from the Worker `env`: Settings > Variables and secrets, `vars`, `previews.vars`) or build-only (Workers Builds build variables, invisible at runtime), and give Previews their own value, since they inherit nothing from Production. State the doc URL in the PR.
 * No unverified facts in JSON-LD (prices, dates, addresses). `sameAs` is emitted only when `socials[].href` is non-empty.
 * The CSP is not written by hand: `src/integrations/csp-headers.mjs` injects it into `dist/_headers` at build, replacing the `# @csp@` marker in `public/_headers`. `/api/*` takes its headers from `src/server/middleware/security-headers.ts`.
 * `wrangler.jsonc` is the source of the Worker types: after editing it, run `pnpm cf-typegen`.
