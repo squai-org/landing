@@ -27,22 +27,52 @@ Los Previews de `develop` no tienen Cron Trigger: en TEST no hay reintentos ni a
 
 ## Opción 1: Cloudflare Monitors sobre Workers Logs
 
-Es la opción elegida porque no exige cambiar `wrangler.jsonc`. Workers Logs ya está activo (`observability.enabled`).
+Es la opción elegida porque no exige cambiar `wrangler.jsonc`. Workers Logs ya está activo (`observability.enabled` en `wrangler.jsonc`), y el Worker se llama `landing-page`. `publishEvent` escribe cada evento como objeto con `console.log`, y Workers Logs extrae e indexa sus claves (`event`, `reason`, `orderId`, …) como campos filtrables.
 
-1. En el dashboard de Cloudflare, abrir **Workers & Pages**, elegir el Worker de producción, pestaña **Observability**, y en **Events** buscar un evento `invoice.alert`. Confirmar que `event` aparece como campo propio.
-2. Ir a **Alerts > Monitors > Create a Monitor**, con el dataset de Workers Logs.
-3. Filtros:
-   - El Worker de producción.
-   - `event` igual a `invoice.alert`.
-4. Detección por umbral: conteo mayor que `0` en una ventana de 15 minutos. Intervalo de repetición del aviso: el que se prefiera (por defecto 1 h).
-5. Destino: correo (hasta 20 direcciones, disponible en todos los planes) o webhook.
-6. Guardar y hacer la prueba de la sección siguiente.
+Pasos verificados contra la documentación de Cloudflare el 2026-11-30. Donde la documentación no da el nombre exacto de un control, se indica **(confirmar en pantalla)**.
 
-Límites a tener en cuenta: en el plan Free, Workers Logs guarda 3 días y 200.000 eventos por día. La documentación no dice de forma explícita que Monitors esté disponible para ese dataset en el plan Free; si el dashboard no lo ofrece, pasar a la opción 2. Cloudflare anunció cambios de precio de Observability desde el 1 de diciembre de 2026.
+### Paso 0: confirmar el nombre del campo
+
+1. Dashboard de Cloudflare > **Workers & Pages** > `landing-page` > **Observability**.
+2. En el Query Builder, pestaña **Events**, buscar un evento de facturación ya emitido (por ejemplo un `invoice.attempt`).
+3. Anotar la ruta exacta del campo `event` tal como la muestra el dashboard. El Monitor debe filtrar por ese nombre. La documentación no dice si las claves propias aparecen como `event` o bajo otro prefijo.
+
+Si todavía no hay eventos (la facturación está apagada mientras no exista `DIAN_CONFIG`), hacer primero la **Prueba del aviso** de abajo en TEST.
+
+### Crear el Monitor
+
+1. Dashboard > **Alerts** > **Monitors** > **Create a Monitor**.
+2. Método de detección: **Threshold**.
+3. Consulta, con el constructor visual:
+   - **Dataset scope**: la cuenta.
+   - **Dataset**: Workers Logs. Si no aparece en la lista, el plan no lo ofrece: pasar a la opción 2.
+   - **Metric**: `COUNT`.
+   - **Filters** (se combinan con AND):
+     - el Worker `landing-page` (nombre del campo: confirmar en pantalla);
+     - el campo del paso 0 igual a `invoice.alert`.
+   - Usar la vista previa para comprobar que la consulta encuentra el evento antes de guardar.
+4. Detección:
+   - **Evaluation window**: `15m`.
+   - **Comparison operator**: `>`.
+   - **Threshold**: `0`.
+5. Frecuencia:
+   - **Execution interval**: igual o menor que la ventana. Si el dashboard exige un mínimo de 10 minutos (como en los datasets de Log Explorer), usar `10m`.
+   - **Repeat notification interval**: `1h`, que es el valor por defecto. El rango permitido va de 1 minuto a `168h`.
+6. Nombre: `Facturación DIAN - invoice.alert`. Descripción: `Rechazo, factura atascada, resolución inválida o anulación de una venta facturada. Ver docs/alertas-facturacion.md`.
+7. Destino: **Email**, con hasta 20 direcciones. También se puede usar un webhook; PagerDuty exige un plan Business o superior.
+8. **Create**.
+
+El correo del Monitor no dice qué motivo disparó la alerta. Para verlo, ir a Observability > Events, filtrar `event` = `invoice.alert` y leer `reason`, `orderId`, `number` y `errors`.
+
+Límites:
+- **Retención en el plan Free:** 3 días y 200.000 eventos por día.
+- **Precio:** desde el 1 de diciembre de 2026, Workers Logs se cobra con el precio de Cloudflare Observability (https://developers.cloudflare.com/observability/pricing/).
+- **Monitors en el plan Free:** la documentación no lo dice. Solo indica que los datasets dependen del plan, y si Workers Logs no aparece en el paso 3, se pasa a la opción 2.
+- **Muestreo:** el muestreo por cabecera puede omitir eventos. Hoy `wrangler.jsonc` no configura muestreo.
 
 Fuentes:
 - https://developers.cloudflare.com/notifications/monitors/
-- https://developers.cloudflare.com/workers/observability/logs/workers-logs/#alert-on-application-events
+- https://developers.cloudflare.com/workers/observability/logs/workers-logs/
 - https://developers.cloudflare.com/workers/observability/query-builder/
 
 ## Prueba del aviso
