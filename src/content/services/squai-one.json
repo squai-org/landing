@@ -404,8 +404,7 @@
         "topics": [
           "Qué es una instrucción (prompt) y cómo se escribe bien",
           "Qué son el contexto, la memoria y los límites de uso (tokens)",
-          "Cómo detectar errores, información inventada y sesgos",
-          "Qué pasa con lo que escribes y cómo proteger tu información"
+          "Cómo detectar errores, información inventada y sesgos"
         ],
         "illustration": "/illustrations/sesiones/sesion-6.svg",
         "alt": "Persona de brazos cruzados junto a un escudo con candado"
@@ -416,8 +415,7 @@
         "topics": [
           "Qué diferencia hay entre chats sueltos, proyectos y habilidades",
           "Cómo guardar instrucciones para que la IA las reutilice ",
-          "Cómo elegir la forma de usarla según la tarea",
-          "Cómo pedirle a la IA que actúe en un horario determinado"
+          "Cómo elegir la forma de usarla según la tarea"
         ],
         "illustration": "/illustrations/sesiones/sesion-7.svg",
         "alt": "Persona toma café junto a un sobre de correo y un reloj"
