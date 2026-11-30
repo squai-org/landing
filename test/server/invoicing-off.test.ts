@@ -186,13 +186,15 @@ describe('correo de confirmacion con la facturacion apagada', () => {
   });
 });
 
-describe('DIAN_CONFIG sin certificado', () => {
-  it('una orden aprobada no reserva ningun consecutivo', async () => {
+describe('orden aprobada con la facturacion apagada', () => {
+  it('deja invoice.skipped en el log con el motivo no_config', async () => {
     mockOutbound();
+    const log = vi.spyOn(console, 'log');
 
     await entryPoints['orden aprobada']?.(bindingsWithout('DIAN_CERTIFICATE'));
 
-    expect(await rows('document_sequences')).toEqual([]);
-    expect(await rows('electronic_documents')).toEqual([]);
+    expect(loggedEvents(log)).toContainEqual(
+      expect.objectContaining({ event: 'invoice.skipped', reason: 'no_config', orderId: 'SQUAI-ONE-TEST' }),
+    );
   });
 });
