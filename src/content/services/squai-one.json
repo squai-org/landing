@@ -177,81 +177,6 @@
       }
     ]
   },
-  "syllabus": {
-    "title": "Lo que vemos en el programa",
-    "handwritten": "Empezamos por lo básico, de verdad básico",
-    "summary": "Repartimos las 20 horas para que aprendas paso a paso sin abrumarte.",
-    "topicsLabel": "Lo que vemos",
-    "modules": [
-      {
-        "t": "Qué es la IA y cómo funciona",
-        "d": "Ves qué pasa por dentro cuando le preguntas algo.",
-        "topics": [
-          "Qué es la IA y qué mitos la rodean",
-          "Cómo aprende y cómo decide qué responderte",
-          "Por qué a veces se inventa las cosas y cuándo desconfiar"
-        ],
-        "illustration": "/illustrations/sesiones/sesion-1.svg",
-        "alt": "Persona señala hacia arriba junto a un chip con una chispa"
-      },
-      {
-        "t": "Conceptos básicos y uso seguro de la IA",
-        "d": "Aprendes a pedirle las cosas con claridad y a decidir qué compartirle.",
-        "topics": [
-          "Qué es una instrucción (prompt) y cómo se escribe bien",
-          "Qué información darle, qué recuerda y cuáles son sus límites (contexto, memoria y tokens)",
-          "Cómo detectar errores, información inventada y sesgos",
-          "Qué pasa con lo que escribes y cómo proteger tu información"
-        ],
-        "illustration": "/illustrations/sesiones/sesion-6.svg",
-        "alt": "Persona de brazos cruzados junto a un escudo con candado"
-      },
-      {
-        "t": "De tareas sencillas a procesos paso a paso",
-        "d": "Aprendes a usar la IA en las tareas que repites, más allá de un chat.",
-        "topics": [
-          "Diferencia entre chats sueltos y proyectos",
-          "Habilidades: instrucciones que la IA reutiliza",
-          "Cómo elegir la forma de usarla según la tarea"
-        ],
-        "illustration": "/illustrations/sesiones/sesion-7.svg",
-        "alt": "Persona toma café junto a un sobre de correo y un reloj"
-      },
-      {
-        "t": "Productividad y planeación",
-        "d": "Organizas tus pendientes y decides con la IA qué atender primero.",
-        "topics": [
-          "Reunir la información en un solo lugar",
-          "Organizar tus tareas para decidir qué atender primero",
-          "Planear un proyecto, hacerle seguimiento y ajustarlo"
-        ],
-        "illustration": "/illustrations/sesiones/sesion-8.svg",
-        "alt": "Persona señala un camino con pasos completados que termina en una bandera"
-      },
-      {
-        "t": "Crear documentos, presentaciones e imágenes",
-        "d": "Los creas con IA y los ajustas hasta que suenen y se vean como tuyos.",
-        "topics": [
-          "Cómo armar un documento o una presentación por secciones",
-          "Plantillas que puedes reutilizar",
-          "Imágenes con estilo propio y cómo editarlas"
-        ],
-        "illustration": "/illustrations/sesiones/sesion-4.svg",
-        "alt": "Persona lee una hoja junto a documentos con una lista y un bloque de formato"
-      },
-      {
-        "t": "Analizar información",
-        "d": "Le das tus documentos o datos a la IA para resumirlos, compararlos y sacar tus propias conclusiones.",
-        "topics": [
-          "Cómo plantear la pregunta que quieres responder",
-          "Resumir, comparar y buscar patrones",
-          "Armar tablas y revisar las conclusiones"
-        ],
-        "illustration": "/illustrations/sesiones/sesion-5.svg",
-        "alt": "Persona con gafas trabaja en su portátil junto a un documento y una lupa"
-      }
-    ]
-  },
   "outcomes": {
     "title": "Lo que vas a lograr",
     "lead": "Vas a sacarle provecho a la IA y a darte cuenta cuando se está inventando las cosas",
@@ -455,5 +380,81 @@
         }
       ]
     }
+  },
+  "syllabus": {
+    "title": "Lo que vemos en el programa",
+    "handwritten": "Empezamos por lo básico, de verdad básico",
+    "summary": "Repartimos las 20 horas para que aprendas paso a paso sin abrumarte.",
+    "topicsLabel": "Lo que vemos",
+    "modules": [
+      {
+        "t": "Qué es la IA y cómo funciona",
+        "d": "",
+        "topics": [
+          "Qué es la IA y qué mitos la rodean",
+          "Cómo aprende y cómo decide qué responder",
+          "Por qué a veces se inventa las cosas y cuándo desconfiar"
+        ],
+        "illustration": "/illustrations/sesiones/sesion-1.svg",
+        "alt": "Persona señala hacia arriba junto a un chip con una chispa"
+      },
+      {
+        "t": "Conceptos básicos y uso seguro de la IA",
+        "d": "",
+        "topics": [
+          "Qué es una instrucción (prompt) y cómo se escribe bien",
+          "Qué son el contexto, la memoria y los límites de uso (tokens)",
+          "Cómo detectar errores, información inventada y sesgos",
+          "Qué pasa con lo que escribes y cómo proteger tu información"
+        ],
+        "illustration": "/illustrations/sesiones/sesion-6.svg",
+        "alt": "Persona de brazos cruzados junto a un escudo con candado"
+      },
+      {
+        "t": "De tareas sencillas a procesos paso a paso",
+        "d": "",
+        "topics": [
+          "Qué diferencia hay entre chats sueltos, proyectos y habilidades",
+          "Cómo guardar instrucciones para que la IA las reutilice ",
+          "Cómo elegir la forma de usarla según la tarea",
+          "Cómo pedirle a la IA que actúe en un horario determinado"
+        ],
+        "illustration": "/illustrations/sesiones/sesion-7.svg",
+        "alt": "Persona toma café junto a un sobre de correo y un reloj"
+      },
+      {
+        "t": "Productividad y planeación",
+        "d": "",
+        "topics": [
+          "Cómo reunir la información en un solo lugar",
+          "Cómo organizar tus tareas para decidir qué atender primero",
+          "Cómo planear un proyecto, hacerle seguimiento y ajustarlo"
+        ],
+        "illustration": "/illustrations/sesiones/sesion-8.svg",
+        "alt": "Persona señala un camino con pasos completados que termina en una bandera"
+      },
+      {
+        "t": "5. Documentos, presentaciones e imágenes",
+        "d": "",
+        "topics": [
+          "Cómo armar un documento o una presentación por secciones",
+          "Cómo crear plantillas que puedes reutilizar",
+          "Cómo crear imágenes con estilo propio y editarlas"
+        ],
+        "illustration": "/illustrations/sesiones/sesion-4.svg",
+        "alt": "Persona lee una hoja junto a documentos con una lista y un bloque de formato"
+      },
+      {
+        "t": "Analizar información",
+        "d": "",
+        "topics": [
+          "Cómo plantear la pregunta que quieres responder",
+          "Cómo resumir, comparar y buscar patrones",
+          "Cómo armar tablas y revisar las conclusiones"
+        ],
+        "illustration": "/illustrations/sesiones/sesion-5.svg",
+        "alt": "Persona con gafas trabaja en su portátil junto a un documento y una lupa"
+      }
+    ]
   }
 }

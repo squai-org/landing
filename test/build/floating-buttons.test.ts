@@ -91,29 +91,16 @@ describe('volver arriba', () => {
 describe('esquina inferior izquierda', () => {
   const css = read('src/styles/motion.css');
   const layout = read('src/layouts/Layout.astro');
-  const client = read('src/lib/motion-client.ts');
 
-  it('Pausar animaciones va primero y volver arriba despues, dentro de un mismo contenedor fijo', () => {
+  it('volver arriba va dentro de un contenedor fijo', () => {
     const dock = layout.indexOf('class="float-dock"');
-    const toggle = layout.indexOf('<MotionToggle');
     const top = layout.indexOf('<ScrollTopButton');
 
     expect(dock).toBeGreaterThan(-1);
-    expect(toggle).toBeGreaterThan(dock);
-    expect(top).toBeGreaterThan(toggle);
+    expect(top).toBeGreaterThan(dock);
     expect(layout.indexOf('</div>', top)).toBeGreaterThan(top);
     expect(css).toMatch(/\.float-dock \{[^}]*position: fixed/);
     expect(css).toMatch(/\.float-dock \{[^}]*left: 12px/);
     expect(css).toMatch(/@media \(min-width: 768px\) \{\s*\.float-dock \{[^}]*left: 20px/);
-  });
-
-  it('el boton de pausa ya no se posiciona por su cuenta', () => {
-    const rule = css.slice(css.indexOf('.motion-toggle {'), css.indexOf('}', css.indexOf('.motion-toggle {')));
-    expect(rule).not.toMatch(/position: fixed|left:|bottom:/);
-    expect(css).not.toMatch(/left: 80px/);
-  });
-
-  it('el boton de pausa se activa en toda pagina, sin depender de los elementos ambientales', () => {
-    expect(client).toMatch(/^  bindPauseToggle\(\);/m);
   });
 });

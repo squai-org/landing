@@ -299,9 +299,16 @@ const { ui } = await getSiteContent();
   }
 
   @media (min-width: 1024px) {
+    .one-hero-band {
+      --hero-fit: max(100svh, 560px);
+      --u: min(calc(100vw / 1920), calc(var(--hero-fit) / 1100));
+    }
     .one-hero {
       display: block;
       height: calc(var(--u) * 1100);
+    }
+    .one-hero-chips {
+      max-width: min(100%, max(calc(var(--u) * 540), 480px));
     }
     .one-hero-stage {
       position: absolute;
