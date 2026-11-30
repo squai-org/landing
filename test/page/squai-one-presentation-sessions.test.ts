@@ -180,14 +180,14 @@ describe('Squai One: sesiones en carrusel', () => {
     expect(count(section, classed('session-slide-meta'))).toBe(0);
   });
 
-  it('cada tarjeta lleva ilustracion con texto alternativo, titulo, descripcion y temas', () => {
+  it('cada tarjeta lleva ilustracion con texto alternativo, titulo, temas y la descripcion solo si el modulo la tiene', () => {
     const slides = section.split('<li class="session-slide').slice(1);
 
     expect(slides).toHaveLength(modules.length);
-    slides.forEach((slide) => {
+    slides.forEach((slide, index) => {
       expect(slide).toMatch(/<img[^>]*width="1400"[^>]*height="1365"[^>]*\balt="[^"]+"|<img[^>]*\balt="[^"]+"[^>]*width="1400"/);
       expect(slide).toMatch(/<h3\b/);
-      expect(count(slide, classed('session-slide-desc'))).toBe(1);
+      expect(count(slide, classed('session-slide-desc'))).toBe(modules[index]!.d ? 1 : 0);
       expect(count(slide, classed('session-slide-topics'))).toBe(1);
     });
   });
