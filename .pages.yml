@@ -1079,6 +1079,8 @@ content:
                           value: /illustrations/sesiones/sesion-8.svg
                   - name: alt
                     label: Texto alternativo de la ilustración
+                    type: string
+                    required: true
       - name: one-franja
         label: Franja de datos
         description: Dos cintas con datos del programa, antes de Quiénes enseñan. Fecha y horario salen de la cohorte; en una cinta, un item con cohorte no lleva texto.
