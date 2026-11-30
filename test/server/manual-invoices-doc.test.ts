@@ -2,7 +2,7 @@ import { env } from 'cloudflare:test';
 import { beforeAll, describe, expect, it } from 'vitest';
 import doc from '../../docs/facturacion-electronica.md?raw';
 
-const queries = [...doc.matchAll(/```sql\n([\s\S]*?)```/g)].map(([, sql]) => sql.trim());
+const queries = [...doc.matchAll(/```sql\r?\n([\s\S]*?)```/g)].map(([, sql = '']) => sql.trim());
 
 const insertOrder = (orderId: string, status: string, confirmedAt: string, currency: string, amount: number, buyerType: string | null) =>
   env.DB.prepare(
