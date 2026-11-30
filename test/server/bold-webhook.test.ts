@@ -207,3 +207,28 @@ describe('webhook del ambiente de pruebas de Bold', () => {
     expect(await env.DB.prepare('SELECT COUNT(*) AS n FROM bold_transactions').first()).toMatchObject({ n: 0 });
   });
 });
+
+describe('hora del evento del webhook', () => {
+  it.each([
+    ['milisegundos', 1763510400000],
+    ['microsegundos', 1763510400000000],
+    ['nanosegundos', 1763510400000000000],
+  ])('acepta time en %s y guarda la misma hora', async (_unit, time) => {
+    const body = APPROVED_SALE_BODY.replace('"time":1763510400000', `"time":${time}`);
+    const res = await postSandboxWebhook(body, await sandboxSignature(body), { BOLD_SANDBOX_WEBHOOK: 'true' });
+
+    expect(res.status).toBe(200);
+    expect(await env.DB.prepare('SELECT occurred_at FROM bold_transactions').first()).toMatchObject({
+      occurred_at: '2025-11-19T00:00:00.000Z',
+    });
+  });
+
+  it('guarda la transaccion sin hora cuando time no es una fecha valida', async () => {
+    const body = APPROVED_SALE_BODY.replace('"time":1763510400000', '"time":1e30');
+    const res = await postSandboxWebhook(body, await sandboxSignature(body), { BOLD_SANDBOX_WEBHOOK: 'true' });
+
+    expect(res.status).toBe(200);
+    expect(await env.DB.prepare('SELECT occurred_at FROM bold_transactions').first()).toMatchObject({ occurred_at: null });
+  });
+});
+

@@ -149,6 +149,16 @@ const WEBHOOK_STATUS: Record<string, OrderStatus | undefined> = {
  * se verifica antes de mirar el contenido: sin firma valida el cuerpo no es
  * informacion, es una peticion anonima de internet.
  */
+const LARGEST_EPOCH_MS = 8.64e15;
+const EPOCH_UNITS_PER_MS = [1, 1e3, 1e6];
+
+const boldEventTimeIso = (time: number): string | null => {
+  const milliseconds = EPOCH_UNITS_PER_MS.map((units) => Math.round(time / units)).find(
+    (value) => Math.abs(value) < LARGEST_EPOCH_MS / 1e3,
+  );
+  return milliseconds === undefined ? null : new Date(milliseconds).toISOString();
+};
+
 const BOLD_SANDBOX_WEBHOOK_KEY = '';
 
 export const handleBoldWebhook = async (
@@ -190,7 +200,7 @@ export const handleBoldWebhook = async (
     payerEmail: data.payer_email ?? null,
     cardBrand: data.card?.brand ?? null,
     cardMaskedPan: data.card?.masked_pan ?? null,
-    occurredAt: typeof parsed.time === 'number' ? new Date(parsed.time).toISOString() : null,
+    occurredAt: typeof parsed.time === 'number' ? boldEventTimeIso(parsed.time) : null,
     payload: rawBody,
   });
 
