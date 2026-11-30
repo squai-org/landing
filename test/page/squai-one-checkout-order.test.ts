@@ -1,13 +1,9 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { sectionOf } from './content';
 
 const dist = path.join(import.meta.dirname, '../../dist');
-
-const sectionOf = (html: string) => {
-  const start = html.indexOf('id="inscripcion"');
-  return html.slice(start, html.indexOf('</section>', start));
-};
 
 const focusableTags = (fragment: string) => fragment.match(/<(?:input|button|a|select)\b[^>]*>/g) ?? [];
 
@@ -15,7 +11,7 @@ describe('orden de la seccion de compra en Squai One', () => {
   let section = '';
 
   beforeAll(async () => {
-    section = sectionOf(await readFile(path.join(dist, 'servicios/squai-one.html'), 'utf8'));
+    section = sectionOf(await readFile(path.join(dist, 'servicios/squai-one.html'), 'utf8'), 'inscripcion');
   });
 
   it('el DOM sigue el orden visual en movil: titulo, cupos, precio, formulario, incluye y fechas', () => {

@@ -18,3 +18,9 @@ export const decodeHtml = (html: string) =>
     if (code[0] !== '#') return entities[code.toLowerCase()] ?? match;
     return String.fromCodePoint(code[1]?.toLowerCase() === 'x' ? parseInt(code.slice(2), 16) : Number(code.slice(1)));
   });
+
+export const sectionOf = (html: string, id: string) => {
+  const start = html.indexOf(`<section id="${id}"`);
+  if (start === -1) throw new Error(`Sin <section id="${id}"> en el HTML`);
+  return html.slice(start, html.indexOf('</section>', start));
+};
