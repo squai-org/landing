@@ -14,3 +14,8 @@ declare namespace Cloudflare {
     DIAN_CERTIFICATE?: string;
   }
 }
+
+declare module '*?raw' {
+  const content: string;
+  export default content;
+}

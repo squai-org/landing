@@ -1,5 +1,6 @@
 import { applyD1Migrations, env } from 'cloudflare:test';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { insertManualInvoiceOrder, type ManualInvoiceBuyer } from '../fixtures/orders';
 
 const LAST_PUBLISHED = '0004_enrollments.sql';
 
@@ -613,5 +614,80 @@ describe('0014_invoice_emails', () => {
     await expect(insertEmail('invoice')).resolves.toBeDefined();
     await expect(insertEmail('invoice')).rejects.toThrow();
     await expect(insertEmail('otro')).rejects.toThrow();
+  });
+});
+
+describe('0015_manual_invoices', () => {
+  const insertOrder = (
+    orderId: string,
+    status: string,
+    confirmedAt: string | null,
+    buyer: ManualInvoiceBuyer | null = null,
+    currency = 'COP',
+    amount = 440000
+  ) => insertManualInvoiceOrder(db(), orderId, status, confirmedAt, buyer, currency, amount);
+
+  const seedCustomer = () =>
+    db()
+      .prepare(
+        `INSERT INTO customers (email, full_name, country_code, phone, phone_e164)
+         VALUES ('ana@x.co', 'Ana Rojas', '+57', '3001112222', '+573001112222')`
+      )
+      .run();
+
+  it('lista las ordenes aprobadas y anuladas por fecha de aprobacion y excluye las demas', async () => {
+    await applyAll();
+    await seedCustomer();
+    await insertOrder('squai-one-tarde', 'approved', '2026-11-20T15:00:00.000Z');
+    await insertOrder('squai-one-anulada', 'voided', '2026-11-10T15:00:00.000Z');
+    await insertOrder('squai-one-temprano', 'approved', '2026-11-05T15:00:00.000Z', null, 'USD', 147);
+    for (const status of ['pending', 'processing', 'rejected', 'failed'])
+      await insertOrder(`squai-one-${status}`, status, null);
+
+    const { results } = await db()
+      .prepare(
+        `SELECT order_id, status, confirmed_at, program_code, program_description, amount, currency, payment_method,
+                customer_name, customer_email, customer_phone
+         FROM manual_invoices`
+      )
+      .all();
+
+    const common = {
+      program_code: 'squai-one',
+      program_description: 'Fundamentos de Inteligencia Artificial Generativa',
+      payment_method: 'CREDIT_CARD',
+      customer_name: 'Ana Rojas',
+      customer_email: 'ana@x.co',
+      customer_phone: '+573001112222',
+    };
+    expect(results).toEqual([
+      { ...common, order_id: 'squai-one-temprano', status: 'approved', confirmed_at: '2026-11-05T15:00:00.000Z', amount: 147, currency: 'USD' },
+      { ...common, order_id: 'squai-one-anulada', status: 'voided', confirmed_at: '2026-11-10T15:00:00.000Z', amount: 440000, currency: 'COP' },
+      { ...common, order_id: 'squai-one-tarde', status: 'approved', confirmed_at: '2026-11-20T15:00:00.000Z', amount: 440000, currency: 'COP' },
+    ]);
+  });
+
+  it('factura a Consumidor final sin documento, al cliente con cedula y a la razon social con NIT', async () => {
+    await applyAll();
+    await seedCustomer();
+    await insertOrder('squai-one-sin-documento', 'approved', '2026-11-01T10:00:00.000Z');
+    await insertOrder('squai-one-cc', 'approved', '2026-11-02T10:00:00.000Z', { type: 'cc', number: '1020304050' });
+    await insertOrder('squai-one-nit', 'approved', '2026-11-03T10:00:00.000Z', {
+      type: 'nit',
+      number: '900373076',
+      company: 'Empresa de Prueba S.A.S.',
+    });
+
+    const { results } = await db()
+      .prepare(
+        `SELECT order_id, buyer_document_type, buyer_document_number, buyer_company_name, bill_to FROM manual_invoices`
+      )
+      .all();
+
+    expect(results).toEqual([
+      { order_id: 'squai-one-sin-documento', buyer_document_type: null, buyer_document_number: null, buyer_company_name: null, bill_to: 'Consumidor final' },
+      { order_id: 'squai-one-cc', buyer_document_type: 'cc', buyer_document_number: '1020304050', buyer_company_name: null, bill_to: 'Ana Rojas' },
+      { order_id: 'squai-one-nit', buyer_document_type: 'nit', buyer_document_number: '900373076', buyer_company_name: 'Empresa de Prueba S.A.S.', bill_to: 'Empresa de Prueba S.A.S.' },
+    ]);
   });
 });

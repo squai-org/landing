@@ -3,15 +3,13 @@ import type { Currency } from '../../config/checkout';
 import {
   buildElectronicDocument,
   createDianClient,
-  DianConfigError,
-  parseDianConfig,
   type DianClient,
-  type DianConfig,
   type DianDocumentStatus,
   type ExchangeRate,
   type InvoiceBuyer,
 } from '../dian';
 import { publishEvent, type InvoiceStatus } from '../lib/events';
+import { colombiaDate } from '../lib/time';
 import { fetchTrm } from '../lib/trm';
 import {
   claimDocument,
@@ -25,36 +23,7 @@ import { findOrderByOrderId } from '../repositories/order.repository';
 import { findProgram } from '../repositories/program.repository';
 import type { Env } from '../types';
 import { sendInvoiceEmail } from './email.service';
-
-export type Invoicing =
-  | { mode: 'off' }
-  | { mode: 'invalid'; detail: string }
-  | { mode: 'on'; config: DianConfig };
-
-const COLOMBIA_OFFSET_MS = -5 * 60 * 60 * 1000;
-
-const colombiaDate = (instant: Date) => new Date(instant.getTime() + COLOMBIA_OFFSET_MS).toISOString().slice(0, 10);
-
-export const invoicingMode = (env: Env, now: Date): Invoicing => {
-  if (!env.DIAN_CONFIG) return { mode: 'off' };
-
-  let config: DianConfig;
-  try {
-    config = parseDianConfig(env.DIAN_CONFIG);
-  } catch (error) {
-    if (error instanceof DianConfigError) return { mode: 'invalid', detail: error.message };
-    throw error;
-  }
-
-  const { resolution } = config;
-  const today = colombiaDate(now);
-  if (resolution.from > resolution.to) return { mode: 'invalid', detail: 'Rango de la resolucion invertido' };
-  if (today < resolution.validFrom || today > resolution.validTo) {
-    return { mode: 'invalid', detail: 'Resolucion fuera de vigencia' };
-  }
-
-  return { mode: 'on', config };
-};
+import { hasInvoicingSecrets, invoicingMode, type ActiveInvoicing } from './invoicing-mode';
 
 const prefixedNumberOf = (document: Pick<ElectronicDocumentRecord, 'prefix' | 'number'>) => `${document.prefix}${document.number}`;
 
@@ -101,19 +70,11 @@ const priceInCop = async (sale: Sale, issuedAt: Date): Promise<{ total: number; 
 };
 
 const transmit = async (
-  env: Env,
-  config: DianConfig,
+  { config, certificate, softwarePin }: ActiveInvoicing,
   document: ElectronicDocumentRecord,
   sale: Sale,
   outcome: Outcome,
 ): Promise<void> => {
-  const certificate = env.DIAN_CERTIFICATE;
-  const softwarePin = env.DIAN_SOFTWARE_PIN;
-  if (!certificate || !softwarePin) {
-    outcome.errors = ['Faltan DIAN_CERTIFICATE o DIAN_SOFTWARE_PIN'];
-    return;
-  }
-
   const dian = createDianClient({ url: config.url, certificate });
 
   if (document.cufe) {
@@ -175,7 +136,7 @@ const maskBuyerDocument = (errors: string[], buyer: InvoiceBuyer | undefined): s
 
 const attemptDocument = async (
   env: Env,
-  config: DianConfig,
+  invoicing: ActiveInvoicing,
   document: ElectronicDocumentRecord,
   sale: Sale,
 ): Promise<void> => {
@@ -183,7 +144,7 @@ const attemptDocument = async (
   const outcome: Outcome = { status: document.status, cufe: document.cufe, trackId: document.trackId, statusCode: null, errors: [] };
 
   try {
-    await transmit(env, config, document, sale, outcome);
+    await transmit(invoicing, document, sale, outcome);
   } catch (error) {
     outcome.errors = [...outcome.errors, errorMessage(error)];
   }
@@ -261,7 +222,7 @@ export const invoiceApprovedOrder = async (env: Env, orderId: string, now: Date)
   }
   if (document.status !== 'pending') return;
 
-  await attemptDocument(env, config, document, await saleOf(env, order));
+  await attemptDocument(env, invoicing, document, await saleOf(env, order));
 };
 
 const MINUTE_MS = 60 * 1000;
@@ -283,7 +244,7 @@ const retryDocuments = async (env: Env, now: Date): Promise<void> => {
       const order = await findOrderByOrderId(env.DB, document.orderId);
       if (order?.status !== 'approved') continue;
 
-      await attemptDocument(env, config, document, await saleOf(env, order));
+      await attemptDocument(env, invoicing, document, await saleOf(env, order));
     } catch (error) {
       publishEvent({ event: 'invoice.failure', stage: 'retry', orderId: document.orderId, detail: errorMessage(error) });
     }
@@ -306,11 +267,15 @@ const alertStuckDocuments = async (env: Env, now: Date): Promise<void> => {
 };
 
 export const retryInvoices = async (env: Env, now: Date): Promise<void> => {
+  if (!hasInvoicingSecrets(env)) return;
+
   await retryDocuments(env, now);
   await alertStuckDocuments(env, now);
 };
 
 export const alertVoidedInvoice = async (env: Env, orderId: string): Promise<void> => {
+  if (!hasInvoicingSecrets(env)) return;
+
   const invoice = await findDocument(env.DB, orderId, 'invoice');
   if (!invoice) return;
 

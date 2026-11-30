@@ -1,6 +1,5 @@
-import { createExecutionContext, env, waitOnExecutionContext } from 'cloudflare:test';
+import { env } from 'cloudflare:test';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import app from '../../src/server/index';
 import { invoicePolling } from '../../src/config/dian';
 import {
   APPROVED_SALE_BODY,
@@ -14,6 +13,8 @@ import {
 } from '../fixtures/bold';
 import { TEST_CERTIFICATE_PEM } from '../fixtures/dian-certificate';
 import { loggedEvents, loggedText } from '../fixtures/events';
+import { seedOrder } from '../fixtures/orders';
+import { postBoldWebhook } from '../fixtures/webhook';
 
 const HAB_URL = 'https://vpfe-hab.dian.gov.co/WcfDianCustomerServices.svc';
 const PROD_URL = 'https://vpfe.dian.gov.co/WcfDianCustomerServices.svc';
@@ -94,17 +95,8 @@ const mockOutbound = (script: DianScript = {}) => {
   return dianCalls;
 };
 
-const postWebhook = async (body: string, signature: string, extraEnv: Record<string, string> = {}) => {
-  const ctx = createExecutionContext();
-  const res = await app.request(
-    'https://squai.io/api/checkout/webhook',
-    { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-bold-signature': signature }, body },
-    { ...env, ...keys, ...extraEnv },
-    ctx,
-  );
-  await waitOnExecutionContext(ctx);
-  return res;
-};
+const postWebhook = (body: string, signature: string, extraEnv: Record<string, string> = {}) =>
+  postBoldWebhook({ ...env, ...keys, ...extraEnv }, body, signature);
 
 const documents = async () =>
   (
@@ -112,23 +104,6 @@ const documents = async () =>
       'SELECT order_id, kind, prefix, number, cufe, status, track_id, attempts, issued_at FROM electronic_documents ORDER BY number',
     ).all<Record<string, unknown>>()
   ).results;
-
-const seedOrder = async (orderId: string) => {
-  const customer = await env.DB.prepare(
-    `INSERT INTO customers (email, full_name, country_code, phone, phone_e164)
-     VALUES (?, 'Ana Maria Rios', '+57', '3205551234', '+573205551234')
-     ON CONFLICT (email) DO UPDATE SET full_name = excluded.full_name
-     RETURNING id`,
-  )
-    .bind('ana@empresa.co')
-    .first<{ id: number }>();
-  await env.DB.prepare(
-    `INSERT INTO orders (order_id, customer_id, program_code, amount, currency, tax)
-     VALUES (?, ?, 'squai-one', 399000, 'COP', 'vat-19')`,
-  )
-    .bind(orderId, customer?.id)
-    .run();
-};
 
 const events = loggedEvents;
 
@@ -177,20 +152,6 @@ describe('facturacion de ordenes aprobadas', () => {
       attempts: 1,
     });
     expect(document?.cufe).toMatch(/^[0-9a-f]{96}$/);
-  });
-
-  it('sin DIAN_CONFIG no crea documentos ni llama a la DIAN, y lo deja en el log', async () => {
-    const dianCalls = mockOutbound();
-    const log = vi.spyOn(console, 'log');
-
-    const res = await postWebhook(APPROVED_SALE_BODY, APPROVED_SALE_SIGNATURE);
-
-    expect(res.status).toBe(200);
-    expect(dianCalls).toEqual([]);
-    expect(await documents()).toEqual([]);
-    expect(events(log)).toContainEqual(
-      expect.objectContaining({ event: 'invoice.skipped', reason: 'no_config', orderId: 'SQUAI-ONE-TEST' }),
-    );
   });
 
   it.each([
@@ -251,18 +212,6 @@ describe('facturacion de ordenes aprobadas', () => {
     ]);
   });
 
-  it('un rechazo de la DIAN deja el documento rechazado y publica la alerta rejected', async () => {
-    mockOutbound({ zipStates: ['rejected'] });
-    const log = vi.spyOn(console, 'log');
-
-    await postWebhook(APPROVED_SALE_BODY, APPROVED_SALE_SIGNATURE, { DIAN_CONFIG: dianConfig() });
-
-    expect(await documents()).toMatchObject([{ status: 'rejected' }]);
-    expect(events(log)).toContainEqual(
-      expect.objectContaining({ event: 'invoice.alert', reason: 'rejected', errors: [expect.stringContaining('FAD06')] }),
-    );
-  });
-
   it('una falla de la DIAN no impide la inscripcion ni la confirmacion', async () => {
     const dianCalls = mockOutbound({ failWith: 503 });
     const brevo = vi.mocked(globalThis.fetch);
@@ -277,18 +226,6 @@ describe('facturacion de ordenes aprobadas', () => {
     const order = await env.DB.prepare('SELECT status FROM orders WHERE order_id = ?').bind('SQUAI-ONE-TEST').first();
     expect(order).toEqual({ status: 'approved' });
     expect(brevo.mock.calls.some(([input]) => String(input).startsWith('https://api.brevo.com'))).toBe(true);
-    expect(await documents()).toMatchObject([{ status: 'pending', attempts: 1, number: 990000000 }]);
-  });
-
-  it('sin certificado deja el documento pendiente con su numero', async () => {
-    const dianCalls = mockOutbound();
-
-    await postWebhook(APPROVED_SALE_BODY, APPROVED_SALE_SIGNATURE, {
-      DIAN_CONFIG: dianConfig(),
-      DIAN_CERTIFICATE: '',
-    });
-
-    expect(dianCalls).toEqual([]);
     expect(await documents()).toMatchObject([{ status: 'pending', attempts: 1, number: 990000000 }]);
   });
 

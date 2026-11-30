@@ -29,11 +29,11 @@ El precio de lista que la página muestra tachado junto al Precio vigente, con e
 _Evitar_: precio normal, precio anterior, precio tachado
 
 **Factura electrónica**:
-El documento que Squai emite ante la DIAN por cada Orden aprobada. Se numera con la Resolución de numeración vigente, se identifica por su CUFE y solo cuenta como emitida cuando la DIAN la acepta.
+El documento que Squai emite ante la DIAN por cada Orden aprobada. Hoy se emite a mano en el portal de la DIAN mientras no haya certificado de firma digital; con los tres secretos de facturación presentes la emite el Worker. Se numera con la Resolución de numeración vigente, se identifica por su CUFE y solo cuenta como emitida cuando la DIAN la acepta.
 _Evitar_: recibo, comprobante, factura de venta
 
 **Nota crédito**:
-El documento electrónico que anula una Factura electrónica ya emitida, por el mismo total y al mismo comprador. Se identifica por su CUDE. Hoy se emite a mano con el script cuando Bold anula una venta facturada.
+El documento electrónico que anula una Factura electrónica ya emitida, por el mismo total y al mismo comprador. Se identifica por su CUDE. Hoy se emite a mano en el portal de la DIAN mientras no haya certificado; con la facturación automática encendida se emite con el script cuando Bold anula una venta facturada.
 _Evitar_: devolución, reembolso, anulación
 
 **Consumidor final**:
