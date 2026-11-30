@@ -12,28 +12,6 @@ function watchAmbientVisibility(elements: HTMLElement[]) {
   elements.forEach((element) => observer.observe(element));
 }
 
-function bindPauseToggle() {
-  const toggle = document.querySelector<HTMLButtonElement>('[data-motion-toggle]');
-  const label = toggle?.querySelector<HTMLElement>('[data-motion-toggle-label]');
-  if (!toggle || !label) return;
-
-  const render = () => {
-    const paused = document.documentElement.dataset.motion === 'paused';
-    const name = paused ? toggle.dataset.resumeLabel! : toggle.dataset.pauseLabel!;
-    label.textContent = name;
-    toggle.setAttribute('aria-label', name);
-  };
-
-  toggle.hidden = false;
-  toggle.addEventListener('click', () => {
-    const paused = document.documentElement.dataset.motion === 'paused';
-    if (paused) delete document.documentElement.dataset.motion;
-    else document.documentElement.dataset.motion = 'paused';
-    render();
-  });
-  render();
-}
-
 function bindParallax(frames: HTMLElement[]) {
   const visible = new Set<HTMLElement>();
   let scheduled = false;
@@ -77,7 +55,6 @@ function bindParallax(frames: HTMLElement[]) {
 
 export function initMotion() {
   splitTextOnHover();
-  bindPauseToggle();
   if (!('IntersectionObserver' in window)) return;
 
   const parallaxFrames = Array.from(document.querySelectorAll<HTMLElement>('[data-parallax]'));
