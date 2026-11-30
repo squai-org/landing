@@ -1,7 +1,6 @@
 ---
 import '../styles/global.css';
 import '../styles/motion.css';
-import MotionToggle from '../components/MotionToggle.astro';
 import Seo from '../components/Seo.astro';
 import ScrollTopButton from '../components/ScrollTopButton.astro';
 import WhatsAppButton from '../components/WhatsAppButton.astro';
@@ -76,7 +75,6 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
     <a class="skip-link" href="#contenido">{ui.skip}</a>
     <slot />
     <div class="float-dock">
-      <MotionToggle pauseLabel={ui.motion.pause} resumeLabel={ui.motion.resume} />
       <ScrollTopButton />
     </div>
     <WhatsAppButton whatsapp={whatsapp} />
