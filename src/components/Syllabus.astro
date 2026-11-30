@@ -35,11 +35,10 @@ const { ui } = await getSiteContent();
 
 <section id="temario" class="syllabus one-u" aria-labelledby="syllabus-title" data-sessions data-header-tone="light">
   <header class="syllabus-header">
-    <p class="one-hand syllabus-note syllabus-note-wide">{syllabus.handwritten}</p>
     <div class="syllabus-heading">
       <h2 id="syllabus-title" class="one-h2 syllabus-title">{syllabus.title}</h2>
+      <p class="one-hand syllabus-note">{syllabus.handwritten}</p>
       <p class="one-lead syllabus-lead">{syllabus.summary}</p>
-      <p class="one-hand syllabus-note syllabus-note-narrow">{syllabus.handwritten}</p>
     </div>
   </header>
 
@@ -145,17 +144,7 @@ const { ui } = await getSiteContent();
   }
   .syllabus-title { max-width: 18ch; color: var(--midnight); }
   .syllabus-lead { max-width: 34ch; color: var(--midnight); }
-  .syllabus-note { color: var(--periwinkle-11); }
-  .syllabus-note-narrow { rotate: -2deg; }
-  .syllabus-note-wide {
-    display: none;
-    position: absolute;
-    top: calc(var(--u) * 136);
-    left: calc(var(--u) * 64);
-    max-width: 16ch;
-    rotate: -10deg;
-    text-align: left;
-  }
+  .syllabus-note { color: var(--periwinkle-11); rotate: -2deg; }
   .syllabus-carousel { position: relative; margin-top: calc(var(--books-header-pb) * -1); }
   .syllabus-session .session-slide-copy { gap: calc(var(--u) * 8); }
   .syllabus-session .session-slide-desc,
@@ -176,9 +165,5 @@ const { ui } = await getSiteContent();
       right: calc(var(--u) * 40);
       bottom: auto;
     }
-  }
-  @media (min-width: 1024px) {
-    .syllabus-note-wide { display: block; }
-    .syllabus-note-narrow { display: none; }
   }
 </style>
