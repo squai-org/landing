@@ -129,7 +129,7 @@ describe('Es para ti como landing-design', () => {
   });
 
   it('el snap es de proximidad, obliga a parar en cada perfil y cae en el centro de su tramo', () => {
-    expect(audienceCss).toContain(':global(html:has(.one-fit-snap)) { scroll-snap-type: y proximity; }');
+    expect(audienceCss).toMatch(/@media \(min-height: 560px\) \{\s*:global\(html:has\(\.one-fit-snap\)\) \{ scroll-snap-type: y proximity; \}\s*\}/);
     expect(rule(audienceCss, '.one-fit-snap')).toMatch(/top: calc\(\(var\(--fit-index\) \+ 0\.5\) \* var\(--fit-step\)\)/);
     expect(rule(audienceCss, '.one-fit-snap')).toMatch(/scroll-snap-align: start/);
     expect(rule(audienceCss, '.one-fit-snap')).toMatch(/scroll-snap-stop: always/);
@@ -139,6 +139,10 @@ describe('Es para ti como landing-design', () => {
     expect(rule(audienceCss, '.one-fit')).toMatch(/--u: min\(calc\(100vw \/ var\(--fit-w\)\), calc\(100svh \/ var\(--fit-h\)\)\)/);
     expect(audienceCss).toMatch(/@media \(min-width: 768px\) \{\s*\.one-fit \{ --fit-w: 834;/);
     expect(audienceCss).toMatch(/@media \(min-width: 992px\) \{\s*\.one-fit \{ --fit-w: 1920;/);
+  });
+
+  it('desde 992 px el relleno vertical es el de la seccion del diseno, 140 unidades', () => {
+    expect(audienceCss).toMatch(/@media \(min-width: 992px\) \{\s*\.one-fit \{[^}]*--fit-py: calc\(var\(--u\) \* 140\);/);
   });
 
   it('el scroll y el click se resuelven con el modulo puro del tramo', () => {

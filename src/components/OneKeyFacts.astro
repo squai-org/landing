@@ -120,11 +120,12 @@ const { ui } = await getSiteContent();
     position: relative;
     z-index: 10;
     width: 100%;
-    padding: var(--section-py) 0 max(var(--books-pb), var(--edge-r));
+    padding: var(--section-py) 0 var(--books-pb);
     overflow: clip;
     background: #fff;
     color: var(--midnight);
   }
+  .one-facts:has(+ :global(.one-fit)) { padding-bottom: max(var(--books-pb), var(--edge-r)); }
   .one-facts-heading {
     display: flex;
     flex-direction: column;

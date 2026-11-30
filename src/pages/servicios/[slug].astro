@@ -53,6 +53,7 @@ const offering = service.keyFacts
   ? courseSchema(content, service, service.keyFacts.load, pageUrl)
   : serviceSchema(content, service, pageUrl);
 const headerTone = service.hero ? 'brand' : 'dark';
+const videoId = service.video?.url ? youtubeVideoId(service.video.url) : undefined;
 
 const schemas = [
   organizationSchema(content),
@@ -76,7 +77,7 @@ const schemas = [
   {service.hero ? <OneHero service={service} /> : <ServiceHero service={service} />}
   {service.keyFacts && <OneKeyFacts service={service} />}
 
-  {service.video?.url && youtubeVideoId(service.video.url) && <VideoSection video={service.video} />}
+  {service.video && videoId && <VideoSection video={service.video} videoId={videoId} />}
 
   {
     service.payback && (

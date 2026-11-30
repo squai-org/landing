@@ -10,7 +10,6 @@ describe('sin boton de pausa en el HTML construido', () => {
     '%s no trae el boton de pausa',
     async (file) => {
       const html = await page(file);
-      expect(html).not.toContain('data-motion-toggle');
       expect(html).not.toContain('motion-toggle');
     },
   );
