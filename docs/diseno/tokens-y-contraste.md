@@ -29,7 +29,7 @@ Para añadir un servicio: un bloque `[data-service='<slug>'] { ... }` con esos o
 
 ## Escala del diseño
 
-Los tamaños de controles, radios y márgenes laterales vienen de `src/index.css` de `landing-design`, que copia la escala de la referencia: `--u` es 1 px del diseño ajustado al ancho de pantalla (402 px de diseño en móvil, 834 desde 768 px y 1920 desde 992 px). Dos bloques que ocupan la pantalla entera reescalan `--u` por el menor entre el ancho y el alto, para que quepan sin scroll interno: el hero de Squai One (lienzo de 874 px de alto en móvil y 1194 desde 768 px; desde 1024 px, lienzo de 1100 px con un piso de 560 px de alto de pantalla) y «¿Es para ti?» (lienzo de 874 px de alto en móvil, 1194 desde 768 px y 1300 desde 992 px). Valores exactos:
+Los tamaños de controles, radios y márgenes laterales vienen de `src/index.css` de `landing-design`, que copia la escala de la referencia: `--u` es 1 px del diseño ajustado al ancho de pantalla (402 px de diseño en móvil, 834 desde 768 px y 1920 desde 992 px). Solo el hero de Squai One, que debe caber en el primer pantallazo, reescala `--u` por el menor entre el ancho y el alto (lienzo de 874 px de alto en móvil y 1194 desde 768 px; desde 1024 px, lienzo de 1100 px con un piso de 560 px de alto de pantalla). El resto de las secciones, «¿Es para ti?» incluida, escalan solo por ancho; si les falta alto, se comprimen los espacios, nunca la tipografía. Valores exactos:
 
 | Token | Móvil (< 768) | 768–991 | Desde 992 |
 | --- | --- | --- | --- |

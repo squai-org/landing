@@ -41,13 +41,13 @@ describe('Squai One: para quien es, como funciona y temario', () => {
     expect(count(syllabus, classed('session-slide-meta'))).toBe(0);
   });
 
-  it('Es para ti no lleva tarjetas de requisitos ni el cierre de bases', () => {
+  it('Es para ti no lleva tarjetas de requisitos, cierre de bases ni CTA', () => {
     const fit = sectionOf(page, 'para-quien');
 
     expect(fit).not.toContain('one-fit-pair');
     expect(fit).not.toContain('one-fit-card');
     expect(fit).not.toContain('one-needs');
-    expect(decodeHtml(fit)).toContain(one.cta.label);
+    expect(fit).not.toMatch(/data-open-modal=|data-scroll-to=/);
   });
 
   it('el boton de inscripcion del Equipo va despues de la lista de mentores', () => {
