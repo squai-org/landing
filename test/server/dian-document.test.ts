@@ -6,6 +6,10 @@ import {
   type InvoiceInput,
 } from '../../src/server/dian';
 import {
+  TEST_CA_CERTIFICATE_ISSUER,
+  TEST_CA_CERTIFICATE_PEM,
+  TEST_CA_CERTIFICATE_SERIAL,
+  TEST_CA_CERTIFICATE_SHA256,
   TEST_CERTIFICATE_ISSUER,
   TEST_CERTIFICATE_PEM,
   TEST_CERTIFICATE_SERIAL,
@@ -87,6 +91,28 @@ describe('factura de consumidor final', () => {
     expect(signature.signedProperties).toContain(`<ds:X509SerialNumber>${TEST_CERTIFICATE_SERIAL}</ds:X509SerialNumber>`);
     expect(signature.signedProperties).toContain(`<ds:DigestValue>${TEST_CERTIFICATE_SHA256}</ds:DigestValue>`);
     expect(signature.signedProperties).toContain('<xades:SigningTime>2026-11-27T10:15:30-05:00</xades:SigningTime>');
+  });
+
+  it('incluye toda la cadena de certificacion en X509Data y SigningCertificate', async () => {
+    const { xml } = await buildElectronicDocument(invoice, {
+      ...credentials,
+      certificate: `${TEST_CERTIFICATE_PEM}\n${TEST_CA_CERTIFICATE_PEM}`,
+    });
+    const signature = await verifyEnvelopedSignature(xml, 'Invoice');
+    const pemBody = (pem: string) => pem.replace(/-----[A-Z ]+-----|\s/g, '');
+    const leafBody = pemBody(TEST_CERTIFICATE_PEM.slice(TEST_CERTIFICATE_PEM.indexOf('-----BEGIN CERTIFICATE-----')));
+    const certificates = [...between(xml, '<ds:X509Data>', '</ds:X509Data>').matchAll(/<ds:X509Certificate>([^<]+)</g)].map(
+      (match) => match[1],
+    );
+    const serials = [...signature.signedProperties.matchAll(/<ds:X509SerialNumber>([^<]+)</g)].map((match) => match[1]);
+    const issuers = [...signature.signedProperties.matchAll(/<ds:X509IssuerName>([^<]+)</g)].map((match) => match[1]);
+
+    expect(signature.digestValues).toEqual(signature.expectedDigests);
+    expect(signature.signatureValid).toBe(true);
+    expect(certificates).toEqual([leafBody, pemBody(TEST_CA_CERTIFICATE_PEM)]);
+    expect(serials).toEqual([TEST_CERTIFICATE_SERIAL, TEST_CA_CERTIFICATE_SERIAL]);
+    expect(issuers).toEqual([TEST_CERTIFICATE_ISSUER, TEST_CA_CERTIFICATE_ISSUER]);
+    expect(signature.signedProperties).toContain(`<ds:DigestValue>${TEST_CA_CERTIFICATE_SHA256}</ds:DigestValue>`);
   });
 
   it('trae los elementos obligatorios de consumidor final con IVA 19 % discriminado', async () => {

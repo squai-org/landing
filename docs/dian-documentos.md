@@ -22,6 +22,19 @@ $env:DIAN_CERTIFICATE = Get-Content -Raw C:\ruta\segura\certificado.pem
 
 El script nunca imprime la llave privada, el PIN ni la clave técnica.
 
+## Preparar `DIAN_CERTIFICATE`
+
+La entidad certificadora entrega un PKCS#12 (`.p12` o `.pfx`), que Workers no lee. Se convierte una sola vez a PEM: la llave en PKCS#8, después el certificado del firmante y después el resto de la cadena hasta la raíz. El Anexo Técnico 1.9 (sección 10.5.2) pide toda la cadena en `ds:X509Data` y en la firma XAdES. El primer certificado debe ser el del firmante; los demás se incluyen en el orden en que aparecen.
+
+```bash
+openssl pkcs12 -in certificado.p12 -nocerts -nodes | openssl pkcs8 -topk8 -nocrypt -out llave.pem
+openssl pkcs12 -in certificado.p12 -clcerts -nokeys -out firmante.pem
+openssl pkcs12 -in certificado.p12 -cacerts -nokeys -out cadena.pem
+cat llave.pem firmante.pem cadena.pem > certificado.pem
+```
+
+Si OpenSSL 3 responde "unsupported algorithm", agregar `-legacy` a los tres comandos `pkcs12`. Si `cadena.pem` sale vacío, el `.p12` no trae la cadena: pedirla a la entidad certificadora y agregarla al final de `certificado.pem`. El contenido de `certificado.pem` es el valor del secret `DIAN_CERTIFICATE` en Previews y en Production. Después se borran los `.pem` intermedios.
+
 ## Set de pruebas de habilitación
 
 ```powershell

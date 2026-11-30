@@ -1,11 +1,15 @@
 import { fromBase64, importSigningKey, sha256Base64, toBase64 } from './crypto.ts';
 
-export interface SigningCertificate {
-  privateKey: CryptoKey;
+export interface CertificateIdentity {
   certificateBase64: string;
   certificateSha256: string;
   issuerName: string;
   serialNumber: string;
+}
+
+export interface SigningCertificate extends CertificateIdentity {
+  privateKey: CryptoKey;
+  chain: CertificateIdentity[];
 }
 
 interface DerValue {
@@ -117,11 +121,7 @@ const pemBlocks = (pem: string, label: string): Uint8Array<ArrayBuffer>[] =>
     fromBase64((match[1] ?? '').replace(/\s+/g, '')),
   );
 
-export const loadSigningCertificate = async (pem: string): Promise<SigningCertificate> => {
-  const [key] = pemBlocks(pem, 'PRIVATE KEY');
-  const [certificate] = pemBlocks(pem, 'CERTIFICATE');
-  if (!key || !certificate) throw new Error('El PEM debe traer la llave PKCS#8 y el certificado');
-
+const identityOf = async (certificate: Uint8Array<ArrayBuffer>): Promise<CertificateIdentity> => {
   const tbs = at(children(certificate, readDer(certificate, 0)), 0);
   const fields = children(certificate, tbs);
   const offset = at(fields, 0).tag === CONTEXT_VERSION_TAG ? 1 : 0;
@@ -129,10 +129,18 @@ export const loadSigningCertificate = async (pem: string): Promise<SigningCertif
   const issuer = at(fields, offset + 2);
 
   return {
-    privateKey: await importSigningKey(key),
     certificateBase64: toBase64(certificate),
     certificateSha256: await sha256Base64(certificate),
     issuerName: distinguishedName(certificate, issuer),
     serialNumber: serialDecimal(certificate.subarray(serial.start, serial.end)),
   };
+};
+
+export const loadSigningCertificate = async (pem: string): Promise<SigningCertificate> => {
+  const [key] = pemBlocks(pem, 'PRIVATE KEY');
+  const certificates = pemBlocks(pem, 'CERTIFICATE');
+  if (!key || certificates.length === 0) throw new Error('El PEM debe traer la llave PKCS#8 y el certificado');
+
+  const chain = await Promise.all(certificates.map(identityOf));
+  return { ...at(chain, 0), privateKey: await importSigningKey(key), chain };
 };

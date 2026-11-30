@@ -8,6 +8,6 @@ export const email: {
   templates: {
     confirmation: 1,
     recovery: 4,
-    invoice: null,
+    invoice: 2,
   },
 };

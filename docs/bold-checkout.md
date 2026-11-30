@@ -352,10 +352,9 @@ segundo correo con `src/emails/invoice.html` (`INVOICE_PARAMS`). En
 `invoice` se excluyen en una sola sentencia cada una, así que la factura sale una
 sola vez. El cron reintenta el segundo correo si Brevo o la DIAN fallaron.
 
-La plantilla del segundo correo no existe todavía en Brevo:
-`email.templates.invoice` es `null` y, mientras lo sea, solo se entrega la
-factura que alcanza a ir en la confirmación. Para activarlo, publicar
-`src/emails/invoice.html` como las demás y poner su id ahí.
+La plantilla del segundo correo es la 2 de Brevo (`email.templates.invoice`),
+publicada desde `src/emails/invoice.html`. Si se cambia el HTML, hay que
+volver a publicarla en Brevo.
 
 Montos: el IVA del 19 % va incluido. `base = round(total / 1.19)` e
 `IVA = total − base`, en enteros, así base + IVA siempre suma lo cobrado

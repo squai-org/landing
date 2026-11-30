@@ -43,7 +43,11 @@ export const signEnveloped = async (
   const keyInfo = element(
     'ds:KeyInfo',
     { Id: `${id}-keyinfo` },
-    element('ds:X509Data', {}, element('ds:X509Certificate', {}, certificate.certificateBase64)),
+    element(
+      'ds:X509Data',
+      {},
+      ...certificate.chain.map((link) => element('ds:X509Certificate', {}, link.certificateBase64)),
+    ),
   );
 
   const signedProperties = element(
@@ -56,15 +60,17 @@ export const signEnveloped = async (
       element(
         'xades:SigningCertificate',
         {},
-        element(
-          'xades:Cert',
-          {},
-          element('xades:CertDigest', {}, digestMethod(), element('ds:DigestValue', {}, certificate.certificateSha256)),
+        ...certificate.chain.map((link) =>
           element(
-            'xades:IssuerSerial',
+            'xades:Cert',
             {},
-            element('ds:X509IssuerName', {}, certificate.issuerName),
-            element('ds:X509SerialNumber', {}, certificate.serialNumber),
+            element('xades:CertDigest', {}, digestMethod(), element('ds:DigestValue', {}, link.certificateSha256)),
+            element(
+              'xades:IssuerSerial',
+              {},
+              element('ds:X509IssuerName', {}, link.issuerName),
+              element('ds:X509SerialNumber', {}, link.serialNumber),
+            ),
           ),
         ),
       ),
