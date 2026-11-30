@@ -131,3 +131,20 @@ describe('Testimonios', () => {
     expect(css).not.toMatch(/one-corner-blocks|@keyframes/);
   });
 });
+
+describe('tarjetas de mentores', () => {
+  const source = read('src/components/OneTeam.astro');
+  const team = styleOf(source);
+
+  it('no reparten aire sobrante entre nombre, cita y biografia', () => {
+    expect(/\.mentor-inner \{[^}]*justify-content: space-between/.test(team)).toBe(false);
+    expect(/\.mentor-body \{[^}]*margin-block: auto/.test(team)).toBe(false);
+    expect(/\.mentor-frame \{[^}]*min-height/.test(team)).toBe(false);
+  });
+
+  it('la foto va junto a la cita y el bloque mide al menos lo que la foto, para que no tape la biografia', () => {
+    expect(source).toMatch(/<div class="mentor-body">\s*<div class="mentor-avatar">/);
+    expect(/\.mentor-body \{[^}]*min-height: 112px/.test(team)).toBe(true);
+    expect(/\.mentor-body \{[^}]*min-height: var\(--mc-avatar\)/.test(team)).toBe(true);
+  });
+});
