@@ -84,13 +84,13 @@ describe('Es para ti como landing-design', () => {
     expect(content).toMatch(/position: sticky/);
     expect(content).toMatch(/top: 0/);
     expect(content).toMatch(/min-height: 100svh/);
-    expect(content).toMatch(/padding-block: var\(--section-py\)/);
+    expect(content).toMatch(/padding-block: var\(--fit-py\)/);
   });
 
   it('bajo 1024 px el aire vertical se ajusta al alto para que la vista fija quepa a 360x640, sin tocar la tipografia', () => {
     const compact = audienceCss.slice(audienceCss.indexOf('@media (max-width: 1023px)'));
 
-    expect(compact).toMatch(/\.one-fit-content \{ padding-block: min\(var\(--section-py\), 5svh\); \}/);
+    expect(compact).toMatch(/\.one-fit-content \{ padding-block: min\(var\(--fit-py\), 5svh\); \}/);
     expect(compact).toMatch(/\.one-fit-heading \{ margin-bottom: min\(calc\(var\(--u\) \* 64\), 4svh\); \}/);
     expect(compact).toMatch(/\.one-fit-bottom \{ margin-top: min\(calc\(var\(--u\) \* 64\), 4svh\); \}/);
     expect(compact).not.toMatch(/font-size/);
@@ -125,7 +125,20 @@ describe('Es para ti como landing-design', () => {
   it('el tramo de scroll da 70svh por perfil', () => {
     expect(rule(audienceCss, '.one-fit')).toMatch(/--fit-step: 70svh/);
     expect(rule(audienceCss, '.one-fit-runway')).toMatch(/height: calc\(var\(--fit-profiles\) \* var\(--fit-step\)\)/);
-    expect(audience).toMatch(/<div class="one-fit-runway" aria-hidden="true" data-fit-runway style=\{`--fit-profiles: \$\{fit\.profiles\.length\}`\}><\/div>/);
+    expect(audience).toMatch(/<div class="one-fit-runway" aria-hidden="true" data-fit-runway style=\{`--fit-profiles: \$\{fit\.profiles\.length\}`\}>/);
+  });
+
+  it('el snap es de proximidad, obliga a parar en cada perfil y cae en el centro de su tramo', () => {
+    expect(audienceCss).toContain(':global(html:has(.one-fit-snap)) { scroll-snap-type: y proximity; }');
+    expect(rule(audienceCss, '.one-fit-snap')).toMatch(/top: calc\(\(var\(--fit-index\) \+ 0\.5\) \* var\(--fit-step\)\)/);
+    expect(rule(audienceCss, '.one-fit-snap')).toMatch(/scroll-snap-align: start/);
+    expect(rule(audienceCss, '.one-fit-snap')).toMatch(/scroll-snap-stop: always/);
+  });
+
+  it('la escala del bloque fijo es el menor entre el ancho y el alto del lienzo de cada tamano', () => {
+    expect(rule(audienceCss, '.one-fit')).toMatch(/--u: min\(calc\(100vw \/ var\(--fit-w\)\), calc\(100svh \/ var\(--fit-h\)\)\)/);
+    expect(audienceCss).toMatch(/@media \(min-width: 768px\) \{\s*\.one-fit \{ --fit-w: 834;/);
+    expect(audienceCss).toMatch(/@media \(min-width: 992px\) \{\s*\.one-fit \{ --fit-w: 1920;/);
   });
 
   it('el scroll y el click se resuelven con el modulo puro del tramo', () => {
