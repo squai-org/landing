@@ -379,7 +379,7 @@ const pairFor = (index: number) => photoPairs[index % photoPairs.length]!;
     :global(html:has(.one-fit-snap)) { scroll-snap-type: y proximity; }
   }
   @media (max-height: 559px) {
-    .one-fit-content { position: relative; min-height: 0; }
+    .one-fit-content { position: relative; top: 0; min-height: 0; }
     .one-fit-runway { display: none; }
   }
   @media (min-width: 1024px) {

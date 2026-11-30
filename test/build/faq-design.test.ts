@@ -126,6 +126,7 @@ describe('Es para ti como landing-design', () => {
     expect(short).toMatch(/^@media \(max-height: 559px\)/);
     expect(rule(short, '.one-fit-content')).toMatch(/position: relative/);
     expect(rule(short, '.one-fit-content')).toMatch(/min-height: 0/);
+    expect(rule(short, '.one-fit-content')).toMatch(/top: 0/);
     expect(rule(short, '.one-fit-runway')).toMatch(/display: none/);
   });
 
