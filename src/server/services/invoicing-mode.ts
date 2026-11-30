@@ -1,4 +1,5 @@
 import { DianConfigError, parseDianConfig, type DianConfig } from '../dian';
+import { colombiaDate } from '../lib/time';
 import type { Env } from '../types';
 
 export type Invoicing =
@@ -6,15 +7,16 @@ export type Invoicing =
   | { mode: 'invalid'; detail: string }
   | { mode: 'on'; config: DianConfig; certificate: string; softwarePin: string };
 
-const COLOMBIA_OFFSET_MS = -5 * 60 * 60 * 1000;
+export type ActiveInvoicing = Extract<Invoicing, { mode: 'on' }>;
 
-export const colombiaDate = (instant: Date) => new Date(instant.getTime() + COLOMBIA_OFFSET_MS).toISOString().slice(0, 10);
+type InvoicingSecrets = Required<Pick<Env, 'DIAN_CONFIG' | 'DIAN_CERTIFICATE' | 'DIAN_SOFTWARE_PIN'>>;
 
-export const hasInvoicingSecrets = (env: Env) => Boolean(env.DIAN_CONFIG && env.DIAN_CERTIFICATE && env.DIAN_SOFTWARE_PIN);
+export const hasInvoicingSecrets = (env: Env): env is Env & InvoicingSecrets =>
+  Boolean(env.DIAN_CONFIG && env.DIAN_CERTIFICATE && env.DIAN_SOFTWARE_PIN);
 
 export const invoicingMode = (env: Env, now: Date): Invoicing => {
+  if (!hasInvoicingSecrets(env)) return { mode: 'off' };
   const { DIAN_CONFIG: rawConfig, DIAN_CERTIFICATE: certificate, DIAN_SOFTWARE_PIN: softwarePin } = env;
-  if (!rawConfig || !certificate || !softwarePin) return { mode: 'off' };
 
   let config: DianConfig;
   try {

@@ -1,5 +1,6 @@
 import { applyD1Migrations, env } from 'cloudflare:test';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { insertManualInvoiceOrder, type ManualInvoiceBuyer } from '../fixtures/orders';
 
 const LAST_PUBLISHED = '0004_enrollments.sql';
 
@@ -621,18 +622,10 @@ describe('0015_manual_invoices', () => {
     orderId: string,
     status: string,
     confirmedAt: string | null,
-    buyer: { type: string; number: string; company?: string } | null = null,
+    buyer: ManualInvoiceBuyer | null = null,
     currency = 'COP',
     amount = 440000
-  ) =>
-    db()
-      .prepare(
-        `INSERT INTO orders (order_id, customer_id, program_code, status, amount, currency, payment_method, tax,
-           confirmed_at, buyer_document_type, buyer_document_number, buyer_company_name)
-         VALUES (?, (SELECT id FROM customers), 'squai-one', ?, ?, ?, 'CREDIT_CARD', 'vat-19', ?, ?, ?, ?)`
-      )
-      .bind(orderId, status, amount, currency, confirmedAt, buyer?.type ?? null, buyer?.number ?? null, buyer?.company ?? null)
-      .run();
+  ) => insertManualInvoiceOrder(db(), orderId, status, confirmedAt, buyer, currency, amount);
 
   const seedCustomer = () =>
     db()

@@ -44,11 +44,11 @@ Los errores de la DIAN pueden repetir el documento del comprador. Antes de llega
 
 ## Operación manual
 
-Mientras la facturación esté apagada, el equipo factura **todas** las Órdenes aprobadas por periodo en el portal de la DIAN. La vista `manual_invoices` (migración `0015`) lista las Órdenes `approved` y `voided` ordenadas por fecha de aprobación, con estas columnas:
+Mientras la facturación esté apagada, el equipo factura **todas** las Órdenes aprobadas por periodo en el portal de la DIAN. La vista `manual_invoices` (migración `0015`) lista las Órdenes `approved` y `voided`, con estas columnas. SQLite no garantiza el orden de una vista, así que cada consulta de este documento termina en `ORDER BY confirmed_at`:
 
 | Columna | Para qué sirve |
 |---|---|
-| `order_id`, `status`, `confirmed_at` | Orden, estado y fecha de aprobación en UTC. |
+| `order_id`, `status`, `confirmed_at` | Orden, estado y fecha en UTC. En `approved` es la fecha de aprobación. En `voided` es la fecha de la anulación, porque anular sobrescribe `confirmed_at`: la fecha y la TRM de la factura original salen del registro de facturas manuales del equipo en el portal de la DIAN. |
 | `program_code`, `program_description` | Línea de la factura. |
 | `amount`, `currency`, `payment_method` | Valor con IVA incluido (entero en COP o USD) y medio de pago. |
 | `customer_name`, `customer_email`, `customer_phone` | Contacto del Cliente, para enviarle la factura. |
@@ -62,7 +62,7 @@ Se consulta desde la terminal con `pnpm exec wrangler d1 execute DB --remote --c
 Todas las Órdenes aprobadas de diciembre de 2026, para facturar el periodo:
 
 ```sql
-SELECT order_id, confirmed_at, program_code, program_description, amount, currency, payment_method, customer_name, customer_email, customer_phone, buyer_document_type, buyer_document_number, buyer_company_name, bill_to FROM manual_invoices WHERE status = 'approved' AND confirmed_at >= '2026-12-01T05:00:00.000Z' AND confirmed_at < '2027-01-01T05:00:00.000Z';
+SELECT order_id, confirmed_at, program_code, program_description, amount, currency, payment_method, customer_name, customer_email, customer_phone, buyer_document_type, buyer_document_number, buyer_company_name, bill_to FROM manual_invoices WHERE status = 'approved' AND confirmed_at >= '2026-12-01T05:00:00.000Z' AND confirmed_at < '2027-01-01T05:00:00.000Z' ORDER BY confirmed_at;
 ```
 
 ### Consumidor final
@@ -70,13 +70,13 @@ SELECT order_id, confirmed_at, program_code, program_description, amount, curren
 Una Orden con `bill_to = 'Consumidor final'` (sin `buyer_document_type`) se factura a Consumidor final: documento genérico `222222222222`, nombre `Consumidor final`. El correo del Cliente se usa solo para enviarle la factura.
 
 ```sql
-SELECT order_id, confirmed_at, program_description, amount, currency, payment_method, customer_email FROM manual_invoices WHERE status = 'approved' AND buyer_document_type IS NULL AND confirmed_at >= '2026-12-01T05:00:00.000Z' AND confirmed_at < '2027-01-01T05:00:00.000Z';
+SELECT order_id, confirmed_at, program_description, amount, currency, payment_method, customer_email FROM manual_invoices WHERE status = 'approved' AND buyer_document_type IS NULL AND confirmed_at >= '2026-12-01T05:00:00.000Z' AND confirmed_at < '2027-01-01T05:00:00.000Z' ORDER BY confirmed_at;
 ```
 
 Las que sí dieron documento se facturan a su nombre, con el tipo y el número de `buyer_document_type` y `buyer_document_number`, y la razón social de `buyer_company_name` cuando el tipo es `nit`:
 
 ```sql
-SELECT order_id, confirmed_at, program_description, amount, currency, payment_method, bill_to, buyer_document_type, buyer_document_number, buyer_company_name, customer_email FROM manual_invoices WHERE status = 'approved' AND buyer_document_type IS NOT NULL AND confirmed_at >= '2026-12-01T05:00:00.000Z' AND confirmed_at < '2027-01-01T05:00:00.000Z';
+SELECT order_id, confirmed_at, program_description, amount, currency, payment_method, bill_to, buyer_document_type, buyer_document_number, buyer_company_name, customer_email FROM manual_invoices WHERE status = 'approved' AND buyer_document_type IS NOT NULL AND confirmed_at >= '2026-12-01T05:00:00.000Z' AND confirmed_at < '2027-01-01T05:00:00.000Z' ORDER BY confirmed_at;
 ```
 
 ### Órdenes en USD
@@ -84,7 +84,7 @@ SELECT order_id, confirmed_at, program_description, amount, currency, payment_me
 La factura de una Orden en USD se emite en COP con la TRM del día de la venta en Colombia. La vista no convierte ni conoce la TRM. `fecha_venta` es el día en Colombia de la aprobación:
 
 ```sql
-SELECT order_id, date(confirmed_at, '-5 hours') AS fecha_venta, program_description, amount, currency, bill_to, customer_email FROM manual_invoices WHERE status = 'approved' AND currency = 'USD' AND confirmed_at >= '2026-12-01T05:00:00.000Z' AND confirmed_at < '2027-01-01T05:00:00.000Z';
+SELECT order_id, date(confirmed_at, '-5 hours') AS fecha_venta, program_description, amount, currency, bill_to, customer_email FROM manual_invoices WHERE status = 'approved' AND currency = 'USD' AND confirmed_at >= '2026-12-01T05:00:00.000Z' AND confirmed_at < '2027-01-01T05:00:00.000Z' ORDER BY confirmed_at;
 ```
 
 Pasos para cada fila:
@@ -98,10 +98,10 @@ Pasos para cada fila:
 Una Orden `voided` (Bold la anuló) que ya tenía factura lleva una Nota crédito por el mismo total y al mismo comprador. Si la factura nunca se emitió, no hay nada que anular.
 
 ```sql
-SELECT order_id, confirmed_at, amount, currency, bill_to, buyer_document_type, buyer_document_number, customer_email FROM manual_invoices WHERE status = 'voided' AND confirmed_at >= '2026-12-01T05:00:00.000Z' AND confirmed_at < '2027-01-01T05:00:00.000Z';
+SELECT order_id, confirmed_at, amount, currency, bill_to, buyer_document_type, buyer_document_number, customer_email FROM manual_invoices WHERE status = 'voided' AND confirmed_at >= '2026-12-01T05:00:00.000Z' AND confirmed_at < '2027-01-01T05:00:00.000Z' ORDER BY confirmed_at;
 ```
 
-En el portal de la DIAN se emite la Nota crédito (concepto de anulación) sobre la factura de esa Orden, con el mismo comprador y el mismo total en COP con que se facturó. Para una Orden en USD se usa la TRM con que se facturó, no la de hoy. Las notas manuales y las facturas manuales llevan un registro propio fuera del sistema, porque no quedan en D1.
+En el portal de la DIAN se emite la Nota crédito (concepto de anulación) sobre la factura de esa Orden, con el mismo comprador y el mismo total en COP con que se facturó. `confirmed_at` de una Orden `voided` es la fecha de la anulación, no la de la factura: la fecha de emisión y, en USD, la TRM de la factura original se toman del registro de facturas manuales del equipo en el portal de la DIAN. Para una Orden en USD se usa esa TRM, no la de hoy ni la de la anulación. Las notas manuales y las facturas manuales llevan un registro propio fuera del sistema, porque no quedan en D1.
 
 Con el flujo automático encendido, la Nota crédito de una factura emitida por el Worker se emite con el script (ver "Nota crédito por script").
 
@@ -174,6 +174,6 @@ El correo del Monitor no dice qué motivo disparó la alerta: se mira en Observa
 
 Límites: en el plan Free la retención de Workers Logs es de 3 días y 200.000 eventos por día; desde el 1 de diciembre de 2026 se cobra con el precio de Cloudflare Observability; la documentación no dice si el plan Free ofrece Monitors; y el muestreo por cabecera puede omitir eventos (hoy `wrangler.jsonc` no configura muestreo).
 
-Prueba del aviso, en TEST (Preview de `develop`): se carga en Preview un `DIAN_CONFIG` con la resolución vencida (`validTo` en el pasado), se hace una compra con Bold sandbox, se confirma que el log muestra `invoice.alert` con motivo `resolution_invalid` y que llegó el correo del Monitor (si el Monitor filtra el Worker de producción, se crea uno igual para el Preview), y se restaura el `DIAN_CONFIG` correcto.
+Prueba del aviso, en TEST (Preview de `develop`): se cargan en Preview los tres secretos (un certificado de prueba, un PIN y un `DIAN_CONFIG` con la resolución vencida, es decir, `validTo` en el pasado), porque sin certificado o sin PIN el modo es `off` y la alerta no sale; se hace una compra con Bold sandbox, se confirma que el log muestra `invoice.alert` con motivo `resolution_invalid` y que llegó el correo del Monitor (si el Monitor filtra el Worker de producción, se crea uno igual para el Preview), y se restauran los secretos que tenía Preview antes de la prueba.
 
 Alternativa solo si Monitors no está disponible: el binding `send_email`, que enviaría el correo desde `publishEvent` a una dirección verificada en Email Routing. Agrega un binding a `wrangler.jsonc`, así que necesita aprobación, y después hay que correr `pnpm cf-typegen`.

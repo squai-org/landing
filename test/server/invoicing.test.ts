@@ -1,6 +1,5 @@
-import { createExecutionContext, env, waitOnExecutionContext } from 'cloudflare:test';
+import { env } from 'cloudflare:test';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import app from '../../src/server/index';
 import { invoicePolling } from '../../src/config/dian';
 import {
   APPROVED_SALE_BODY,
@@ -14,6 +13,8 @@ import {
 } from '../fixtures/bold';
 import { TEST_CERTIFICATE_PEM } from '../fixtures/dian-certificate';
 import { loggedEvents, loggedText } from '../fixtures/events';
+import { seedOrder } from '../fixtures/orders';
+import { postBoldWebhook } from '../fixtures/webhook';
 
 const HAB_URL = 'https://vpfe-hab.dian.gov.co/WcfDianCustomerServices.svc';
 const PROD_URL = 'https://vpfe.dian.gov.co/WcfDianCustomerServices.svc';
@@ -94,17 +95,8 @@ const mockOutbound = (script: DianScript = {}) => {
   return dianCalls;
 };
 
-const postWebhook = async (body: string, signature: string, extraEnv: Record<string, string> = {}) => {
-  const ctx = createExecutionContext();
-  const res = await app.request(
-    'https://squai.io/api/checkout/webhook',
-    { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-bold-signature': signature }, body },
-    { ...env, ...keys, ...extraEnv },
-    ctx,
-  );
-  await waitOnExecutionContext(ctx);
-  return res;
-};
+const postWebhook = (body: string, signature: string, extraEnv: Record<string, string> = {}) =>
+  postBoldWebhook({ ...env, ...keys, ...extraEnv }, body, signature);
 
 const documents = async () =>
   (
@@ -112,23 +104,6 @@ const documents = async () =>
       'SELECT order_id, kind, prefix, number, cufe, status, track_id, attempts, issued_at FROM electronic_documents ORDER BY number',
     ).all<Record<string, unknown>>()
   ).results;
-
-const seedOrder = async (orderId: string) => {
-  const customer = await env.DB.prepare(
-    `INSERT INTO customers (email, full_name, country_code, phone, phone_e164)
-     VALUES (?, 'Ana Maria Rios', '+57', '3205551234', '+573205551234')
-     ON CONFLICT (email) DO UPDATE SET full_name = excluded.full_name
-     RETURNING id`,
-  )
-    .bind('ana@empresa.co')
-    .first<{ id: number }>();
-  await env.DB.prepare(
-    `INSERT INTO orders (order_id, customer_id, program_code, amount, currency, tax)
-     VALUES (?, ?, 'squai-one', 399000, 'COP', 'vat-19')`,
-  )
-    .bind(orderId, customer?.id)
-    .run();
-};
 
 const events = loggedEvents;
 

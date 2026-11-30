@@ -9,6 +9,7 @@ import {
   type InvoiceBuyer,
 } from '../dian';
 import { publishEvent, type InvoiceStatus } from '../lib/events';
+import { colombiaDate } from '../lib/time';
 import { fetchTrm } from '../lib/trm';
 import {
   claimDocument,
@@ -22,9 +23,7 @@ import { findOrderByOrderId } from '../repositories/order.repository';
 import { findProgram } from '../repositories/program.repository';
 import type { Env } from '../types';
 import { sendInvoiceEmail } from './email.service';
-import { colombiaDate, hasInvoicingSecrets, invoicingMode, type Invoicing } from './invoicing-mode';
-
-type ActiveInvoicing = Extract<Invoicing, { mode: 'on' }>;
+import { hasInvoicingSecrets, invoicingMode, type ActiveInvoicing } from './invoicing-mode';
 
 const prefixedNumberOf = (document: Pick<ElectronicDocumentRecord, 'prefix' | 'number'>) => `${document.prefix}${document.number}`;
 
