@@ -60,4 +60,13 @@ describe('wrangler.jsonc', () => {
 
     expect(test.d1_databases).toEqual(preview);
   });
+
+  it('solo las previews validan el webhook de Bold con la llave vacia del ambiente de pruebas', async () => {
+    const config = await readJsonc('wrangler.jsonc');
+    const previewVars = (config.previews as { vars?: Record<string, string> }).vars;
+    const productionVars = (config.vars ?? {}) as Record<string, string>;
+
+    expect(previewVars?.BOLD_SANDBOX_WEBHOOK).toBe('true');
+    expect(productionVars).not.toHaveProperty('BOLD_SANDBOX_WEBHOOK');
+  });
 });

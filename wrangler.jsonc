@@ -7,6 +7,9 @@
     "enabled": true
   },
   "previews": {
+    "vars": {
+      "BOLD_SANDBOX_WEBHOOK": "true"
+    },
     "d1_databases": [
       {
         "binding": "DB",

@@ -149,15 +149,17 @@ const WEBHOOK_STATUS: Record<string, OrderStatus | undefined> = {
  * se verifica antes de mirar el contenido: sin firma valida el cuerpo no es
  * informacion, es una peticion anonima de internet.
  */
+const BOLD_SANDBOX_WEBHOOK_KEY = '';
+
 export const handleBoldWebhook = async (
   env: Env,
   rawBody: string,
   signature: string | undefined,
   onTransition: OnTransition = () => {}
 ) => {
-  const secretKey = env.BOLD_SECRET_KEY;
+  const secretKey = env.BOLD_SANDBOX_WEBHOOK === 'true' ? BOLD_SANDBOX_WEBHOOK_KEY : env.BOLD_SECRET_KEY;
 
-  if (!secretKey) {
+  if (secretKey === undefined) {
     console.error('BOLD_SECRET_KEY no configurado: no se puede verificar el webhook de Bold.');
     throw serviceUnavailable('bold_not_configured', 'Los pagos no estan disponibles en este momento.');
   }

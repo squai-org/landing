@@ -163,3 +163,47 @@ describe('POST /api/checkout/webhook', () => {
     expect(stored).toMatchObject({ payment_id: 'TX-PSE-APPROVED' });
   });
 });
+
+const sandboxSignature = async (body: string) => {
+  const key = await crypto.subtle.importKey('raw', new Uint8Array(64), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const mac = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(btoa(body)));
+  return Array.from(new Uint8Array(mac), (byte) => byte.toString(16).padStart(2, '0')).join('');
+};
+
+const postSandboxWebhook = (body: string, signature: string, bindings: Partial<Cloudflare.Env>) =>
+  app.request(
+    'https://squai.io/api/checkout/webhook',
+    { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-bold-signature': signature }, body },
+    { ...env, ...bindings }
+  );
+
+describe('webhook del ambiente de pruebas de Bold', () => {
+  it('con BOLD_SANDBOX_WEBHOOK acepta la firma hecha con la llave vacia y aprueba la orden', async () => {
+    const res = await postSandboxWebhook(APPROVED_SALE_BODY, await sandboxSignature(APPROVED_SALE_BODY), {
+      BOLD_SANDBOX_WEBHOOK: 'true',
+      BOLD_SECRET_KEY: undefined,
+    });
+
+    expect(res.status).toBe(200);
+    const order = await env.DB.prepare("SELECT status FROM orders WHERE order_id = 'SQUAI-ONE-TEST'").first();
+    expect(order).toMatchObject({ status: 'approved' });
+  });
+
+  it('con BOLD_SANDBOX_WEBHOOK rechaza la firma hecha con la llave secreta real', async () => {
+    const res = await postSandboxWebhook(APPROVED_SALE_BODY, APPROVED_SALE_SIGNATURE, {
+      BOLD_SANDBOX_WEBHOOK: 'true',
+      BOLD_SECRET_KEY: TEST_SECRET_KEY,
+    });
+
+    expect(res.status).toBe(401);
+  });
+
+  it('sin BOLD_SANDBOX_WEBHOOK rechaza la firma hecha con la llave vacia', async () => {
+    const res = await postSandboxWebhook(APPROVED_SALE_BODY, await sandboxSignature(APPROVED_SALE_BODY), {
+      BOLD_SECRET_KEY: TEST_SECRET_KEY,
+    });
+
+    expect(res.status).toBe(401);
+    expect(await env.DB.prepare('SELECT COUNT(*) AS n FROM bold_transactions').first()).toMatchObject({ n: 0 });
+  });
+});
