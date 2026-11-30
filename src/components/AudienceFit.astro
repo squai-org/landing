@@ -267,7 +267,6 @@ const pairFor = (index: number) => photoPairs[index % photoPairs.length]!;
     scroll-snap-align: start;
     scroll-snap-stop: always;
   }
-  :global(html:has(.one-fit-snap)) { scroll-snap-type: y proximity; }
   .one-fit-heading {
     display: flex;
     flex-direction: column;
@@ -387,6 +386,9 @@ const pairFor = (index: number) => photoPairs[index % photoPairs.length]!;
     :global(html:has(.site-header[data-hidden='false'])) .one-fit-heading { margin-bottom: min(calc(var(--u) * 64), 2.5svh); }
     :global(html:has(.site-header[data-hidden='false'])) .one-fit-bottom { margin-top: min(calc(var(--u) * 64), 2.5svh); }
   }
+  @media (min-height: 560px) {
+    :global(html:has(.one-fit-snap)) { scroll-snap-type: y proximity; }
+  }
   @media (max-height: 559px) {
     .one-fit-content { position: relative; min-height: 0; }
     .one-fit-runway { display: none; }
@@ -395,7 +397,7 @@ const pairFor = (index: number) => photoPairs[index % photoPairs.length]!;
     .one-fit { --fit-w: 834; --fit-h: 1194; }
   }
   @media (min-width: 992px) {
-    .one-fit { --fit-w: 1920; --fit-h: 1200; --fit-py: calc(var(--u) * 100); }
+    .one-fit { --fit-w: 1920; --fit-h: 1300; --fit-py: calc(var(--u) * 140); }
   }
   @media (min-width: 1024px) {
     .one-fit-previews { display: block; }
