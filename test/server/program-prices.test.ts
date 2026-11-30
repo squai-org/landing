@@ -21,6 +21,7 @@ const input = {
   phone: '3205551234',
   referral_source: 'instagram' as const,
   'cf-turnstile-response': undefined,
+  buyer: null,
 };
 
 beforeAll(async () => {

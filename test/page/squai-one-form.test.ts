@@ -118,7 +118,20 @@ describe('pagina de Squai One: contrato del formulario', () => {
       .sort();
 
     expect(names).toEqual(
-      ['country_code', 'email', 'full_name', 'phone', 'privacy_consent', 'program', 'referral_source', 'terms_consent'].sort(),
+      [
+        'buyer_company_name',
+        'buyer_document_number',
+        'buyer_document_type',
+        'country_code',
+        'email',
+        'full_name',
+        'invoice_requested',
+        'phone',
+        'privacy_consent',
+        'program',
+        'referral_source',
+        'terms_consent',
+      ].sort(),
     );
   });
 
@@ -209,7 +222,7 @@ describe('pagina de Squai One: contrato del formulario', () => {
   it('las casillas de terminos y privacidad son del formulario', () => {
     const checkboxes = openingTags(form, 'input').filter((tag) => attribute(tag, 'type') === 'checkbox');
 
-    expect(checkboxes.map((tag) => attribute(tag, 'name')).sort()).toEqual(['privacy_consent', 'terms_consent']);
+    expect(checkboxes.map((tag) => attribute(tag, 'name')).sort()).toEqual(['invoice_requested', 'privacy_consent', 'terms_consent']);
   });
 
   it('el selector de moneda enlaza sus radios con el formulario', () => {
@@ -262,5 +275,58 @@ describe('pagina de Squai One: contrato del formulario', () => {
     const styles = [page, ...(await Promise.all(assets.filter((file) => file.endsWith('.css')).map((file) => readDist(`_astro/${file}`))))];
 
     expect(styles.some((css) => /\[hidden\]\s*\{\s*display:\s*none\s*!important/.test(css))).toBe(true);
+  });
+});
+
+describe('pagina de Squai One: datos de facturacion opcionales', () => {
+  let form: string;
+  let billingFields: string;
+
+  beforeAll(async () => {
+    const page = await readDist('servicios/squai-one.html');
+    form = enclosingElement(page, 'id="checkout-form"', 'form');
+    billingFields = enclosingElement(form, 'data-billing-fields', 'fieldset');
+  });
+
+  const input = (fragment: string, name: string) => {
+    const tag = openingTags(fragment, 'input').find((candidate) => attribute(candidate, 'name') === name);
+    if (!tag) throw new Error(`Sin input ${name}`);
+    return tag;
+  };
+
+  it('la casilla controla un grupo que arranca oculto y deshabilitado, fuera del envio', () => {
+    const toggle = input(form, 'invoice_requested');
+    const fieldsTag = firstTag(billingFields, 'fieldset');
+
+    expect(attribute(toggle, 'type')).toBe('checkbox');
+    expect(hasAttribute(toggle, 'checked')).toBe(false);
+    expect(attribute(toggle, 'aria-controls')).toBe(attribute(fieldsTag, 'id'));
+    expect(attribute(fieldsTag, 'hidden')).toBe('');
+    expect(attribute(fieldsTag, 'disabled')).toBe('');
+    expect(decodeHtml(enclosingElement(form, 'data-billing-toggle', 'label'))).toContain(site.ui.checkout.billing.toggle);
+  });
+
+  it('el grupo pide tipo y numero de documento, y la razon social va en su propio grupo oculto', () => {
+    const company = enclosingElement(billingFields, 'data-billing-company', 'fieldset');
+    const companyTag = firstTag(company, 'fieldset');
+
+    expect(input(billingFields, 'buyer_document_type')).toBeTruthy();
+    expect(attribute(input(billingFields, 'buyer_document_number'), 'required')).toBe('');
+    expect(attribute(input(company, 'buyer_company_name'), 'required')).toBe('');
+    expect(attribute(companyTag, 'hidden')).toBe('');
+    expect(attribute(companyTag, 'disabled')).toBe('');
+
+    const errors = openingTags(billingFields, '[a-z]+').map((tag) => attribute(tag, 'data-field-error'));
+    for (const name of ['buyer_document_type', 'buyer_document_number', 'buyer_company_name']) {
+      expect(errors, name).toContain(name);
+    }
+  });
+
+  it('ofrece los tipos de documento del contenido', () => {
+    const offered = openingTags(billingFields, 'button')
+      .filter((tag) => hasAttribute(tag, 'data-select-option'))
+      .map((tag) => attribute(tag, 'data-value'));
+
+    expect(offered).toEqual(site.ui.checkout.billing.documentTypes.map((option) => option.value));
   });
 });

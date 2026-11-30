@@ -1,14 +1,20 @@
 import { checkout, resumeUrl, type Tax } from '../../config/checkout';
+import { invoiceAttachmentTimeout } from '../../config/dian';
 import { email } from '../../config/email';
 import { legalPaths } from '../../config/legal';
 import { SITE_URL } from '../../config/site';
-import { sendBrevoTemplateEmail } from '../lib/brevo';
+import { sendBrevoTemplateEmail, type BrevoAttachment } from '../lib/brevo';
 import { company, confirmationEmailCopy as copy } from '../lib/copy';
+import { publishEvent } from '../lib/events';
 import { before, DAY_MS, HOUR_MS, MINUTE_MS } from '../lib/time';
 import {
+  attachInvoiceToConfirmation,
   claimEmailMessage,
+  claimInvoiceEmail,
+  detachInvoiceFromConfirmation,
   findConfirmationData,
   findConfirmationsToRetry,
+  findInvoiceEmailsToSend,
   findRecoveriesToRetry,
   findRecoveriesToSend,
   reclaimEmailMessage,
@@ -17,7 +23,9 @@ import {
   type EmailKind,
   type RecoveryData,
 } from '../repositories/email-message.repository';
+import { findDocument } from '../repositories/electronic-document.repository';
 import type { Env } from '../types';
+import { invoiceAttachment, type InvoiceEmailAttachment } from './invoice-attachment.service';
 import { programStatus, type ProgramStatus } from './program.service';
 
 export const CONFIRMATION_PARAMS = [
@@ -47,6 +55,10 @@ type ConfirmationParams = Record<(typeof CONFIRMATION_PARAMS)[number], string>;
 export const RECOVERY_PARAMS = ['FIRST_NAME', 'PROGRAM_NAME', 'RESUME_URL', 'RESUME_EXPIRY_DAYS'] as const;
 
 type RecoveryParams = Record<(typeof RECOVERY_PARAMS)[number], string>;
+
+export const INVOICE_PARAMS = ['FIRST_NAME', 'PROGRAM_NAME', 'ORDER_ID', 'INVOICE_NUMBER'] as const;
+
+type InvoiceParams = Record<(typeof INVOICE_PARAMS)[number], string>;
 
 const firstName = (fullName: string) => fullName.trim().split(/\s+/)[0] || fullName;
 
@@ -114,6 +126,13 @@ export const recoveryParams = (data: RecoveryData): RecoveryParams => ({
   RESUME_EXPIRY_DAYS: String(checkout.resumeExpiryDays),
 });
 
+export const invoiceParams = (data: ConfirmationData, invoiceNumber: string): InvoiceParams => ({
+  FIRST_NAME: firstName(data.fullName),
+  PROGRAM_NAME: data.programName,
+  ORDER_ID: data.orderId,
+  INVOICE_NUMBER: invoiceNumber,
+});
+
 interface BrevoTemplate {
   apiKey: string;
   templateId: number;
@@ -123,6 +142,7 @@ const brevoTemplate = (env: Env, kind: EmailKind): BrevoTemplate | null => {
   const apiKey = env.BREVO_API_KEY;
   const templateId = email.templates[kind];
 
+  if (kind === 'invoice' && templateId === null) return null;
   if (!apiKey || !templateId) {
     console.error(`BREVO_API_KEY o la plantilla de ${kind} no configurados: no se envia ni se reclama ese correo.`);
     return null;
@@ -153,12 +173,29 @@ const claim = async (
     ? reclaimEmailMessage(db, { orderId: message.orderId, kind: message.kind }, templateId, staleBefore(now), now)
     : claimEmailMessage(db, { ...message, templateId }, now);
 
+const errorReason = (error: unknown) => (error instanceof Error ? error.message : String(error));
+
+const prepareInvoice = async (env: Env, orderId: string, timeoutMs?: number): Promise<InvoiceEmailAttachment | Error> => {
+  try {
+    return await invoiceAttachment(env, orderId, { timeoutMs });
+  } catch (error) {
+    publishEvent({ event: 'invoice.failure', stage: 'attachment', orderId, detail: errorReason(error) });
+    return error instanceof Error ? error : new Error(String(error));
+  }
+};
+
 const deliver = async (
   db: D1Database,
   template: BrevoTemplate,
-  message: { orderId: string; kind: EmailKind; to: { email: string; name: string }; params: Record<string, string> },
+  message: {
+    orderId: string;
+    kind: EmailKind;
+    to: { email: string; name: string };
+    params: Record<string, string>;
+    attachment?: BrevoAttachment;
+  },
   now: Date
-): Promise<void> => {
+): Promise<boolean> => {
   const key = { orderId: message.orderId, kind: message.kind };
 
   try {
@@ -169,18 +206,35 @@ const deliver = async (
       replyTo: email.replyTo,
       params: message.params,
       tags: [message.kind],
+      ...(message.attachment ? { attachment: [message.attachment] } : {}),
     });
 
     await recordEmailResult(db, key, { status: 'sent', providerMessageId: messageId }, now);
+    return true;
   } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error);
-    console.error(`Brevo no envio el correo ${message.kind} de ${message.orderId}: ${reason}`);
+    const reason = errorReason(error);
+    if (message.kind === 'invoice') {
+      publishEvent({ event: 'invoice.failure', stage: 'email', orderId: message.orderId, detail: `Brevo no envio el correo: ${reason}` });
+    } else {
+      console.error(`Brevo no envio el correo ${message.kind} de ${message.orderId}: ${reason}`);
+    }
     await recordEmailResult(db, key, { status: 'failed', error: reason.slice(0, 500) }, now);
+    return false;
   }
 };
 
+const confirmationInvoice = async (env: Env, orderId: string): Promise<BrevoAttachment | undefined> => {
+  if (!(await attachInvoiceToConfirmation(env.DB, orderId))) return undefined;
+
+  const invoice = await prepareInvoice(env, orderId, invoiceAttachmentTimeout.confirmationMs);
+  if (!(invoice instanceof Error)) return invoice.attachment;
+
+  await detachInvoiceFromConfirmation(env.DB, orderId);
+  return undefined;
+};
+
 const confirm = async (
-  db: D1Database,
+  env: Env,
   template: BrevoTemplate,
   data: ConfirmationData,
   retry: boolean,
@@ -188,14 +242,52 @@ const confirm = async (
 ): Promise<void> => {
   const message = { orderId: data.orderId, customerId: data.customerId, programCode: data.programCode, kind: 'confirmation' as const };
 
-  if (!(await claim(db, message, template.templateId, retry, now))) return;
+  if (!(await claim(env.DB, message, template.templateId, retry, now))) return;
 
-  await deliver(
-    db,
+  const attachment = await confirmationInvoice(env, data.orderId);
+  const sent = await deliver(
+    env.DB,
     template,
-    { ...message, to: { email: data.email, name: data.fullName }, params: confirmationParams(data) },
+    { ...message, to: { email: data.email, name: data.fullName }, params: confirmationParams(data), attachment },
     now
   );
+
+  if (sent && !attachment) await sendInvoiceEmail(env, data.orderId, now);
+};
+
+const deliverInvoice = async (env: Env, template: BrevoTemplate, data: ConfirmationData, now: Date): Promise<void> => {
+  const key = { orderId: data.orderId, kind: 'invoice' as const };
+  const invoice = await prepareInvoice(env, data.orderId);
+
+  if (invoice instanceof Error) {
+    await recordEmailResult(env.DB, key, { status: 'failed', error: invoice.message.slice(0, 500) }, now);
+    return;
+  }
+
+  await deliver(
+    env.DB,
+    template,
+    {
+      ...key,
+      to: { email: data.email, name: data.fullName },
+      params: invoiceParams(data, invoice.number),
+      attachment: invoice.attachment,
+    },
+    now
+  );
+};
+
+export const sendInvoiceEmail = async (env: Env, orderId: string, now: Date): Promise<void> => {
+  const document = await findDocument(env.DB, orderId, 'invoice');
+  if (document?.status !== 'accepted') return;
+
+  const template = brevoTemplate(env, 'invoice');
+  if (!template) return;
+
+  const data = await findConfirmationData(env.DB, orderId);
+  if (!data || !(await claimInvoiceEmail(env.DB, orderId, template.templateId, now))) return;
+
+  await deliverInvoice(env, template, data, now);
 };
 
 export const sendConfirmation = async (env: Env, orderId: string, now: Date): Promise<void> => {
@@ -206,7 +298,7 @@ export const sendConfirmation = async (env: Env, orderId: string, now: Date): Pr
 
   if (!data || data.status !== 'approved') return;
 
-  await confirm(env.DB, template, data, false, now);
+  await confirm(env, template, data, false, now);
 };
 
 const RETRY_BATCH = 50;
@@ -222,9 +314,32 @@ export const retryConfirmations = async (env: Env, now: Date): Promise<void> => 
       const data = await findConfirmationData(env.DB, orderId);
       if (!data || data.status !== 'approved') continue;
 
-      await confirm(env.DB, template, data, hasMessage, now);
+      await confirm(env, template, data, hasMessage, now);
     } catch (error) {
       console.error(`El cron no pudo reintentar la confirmacion de ${orderId}:`, error);
+    }
+  }
+};
+
+export const retryInvoiceEmails = async (env: Env, now: Date): Promise<void> => {
+  const template = brevoTemplate(env, 'invoice');
+  if (!template) return;
+
+  const candidates = await findInvoiceEmailsToSend(env.DB, staleBefore(now), RETRY_BATCH);
+
+  for (const { orderId, hasMessage } of candidates) {
+    try {
+      const data = await findConfirmationData(env.DB, orderId);
+      if (!data) continue;
+
+      const claimed = hasMessage
+        ? await reclaimEmailMessage(env.DB, { orderId, kind: 'invoice' }, template.templateId, staleBefore(now), now)
+        : await claimInvoiceEmail(env.DB, orderId, template.templateId, now);
+      if (!claimed) continue;
+
+      await deliverInvoice(env, template, data, now);
+    } catch (error) {
+      publishEvent({ event: 'invoice.failure', stage: 'email', orderId, detail: errorReason(error) });
     }
   }
 };

@@ -8,5 +8,8 @@ declare namespace Cloudflare {
     BOLD_IDENTITY_KEY?: string;
     BOLD_SECRET_KEY?: string;
     BREVO_API_KEY?: string;
+    DIAN_CONFIG?: string;
+    DIAN_SOFTWARE_PIN?: string;
+    DIAN_CERTIFICATE?: string;
   }
 }

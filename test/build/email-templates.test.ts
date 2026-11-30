@@ -1,11 +1,12 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { CONFIRMATION_PARAMS, RECOVERY_PARAMS } from '../../src/server/services/email.service';
+import { CONFIRMATION_PARAMS, INVOICE_PARAMS, RECOVERY_PARAMS } from '../../src/server/services/email.service';
 
 const TEMPLATES = [
   { file: 'src/emails/confirmation.html', params: CONFIRMATION_PARAMS },
   { file: 'src/emails/recovery.html', params: RECOVERY_PARAMS },
+  { file: 'src/emails/invoice.html', params: INVOICE_PARAMS },
 ];
 
 const readTemplate = (file: string) => readFile(path.join(import.meta.dirname, '../..', file), 'utf8');

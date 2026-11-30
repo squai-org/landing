@@ -97,6 +97,9 @@ describe('0006_customers_orders', () => {
         created_at: '2026-10-01T10:00:00.000Z',
         confirmed_at: '2026-10-01T10:05:00.000Z',
         tax: null,
+        buyer_document_type: null,
+        buyer_document_number: null,
+        buyer_company_name: null,
       },
       {
         id: 9,
@@ -115,6 +118,9 @@ describe('0006_customers_orders', () => {
         created_at: '2026-10-02T10:00:00.000Z',
         confirmed_at: '2026-10-02T10:07:00.000Z',
         tax: null,
+        buyer_document_type: null,
+        buyer_document_number: null,
+        buyer_company_name: null,
       },
     ]);
 
@@ -435,5 +441,177 @@ describe('0010_tracking_views', () => {
       .bind('squai-one')
       .first();
     expect(seats).toEqual({ capacity: 30, approved_orders: 1, seats_left: 29 });
+  });
+});
+describe('0011_electronic_documents', () => {
+  it('guarda un documento por orden y tipo, con numero unico por prefijo y estados validos', async () => {
+    await applyAll();
+    await db().batch([
+      db().prepare(
+        `INSERT INTO customers (email, full_name, country_code, phone, phone_e164)
+         VALUES ('ana@x.co', 'Ana', '+57', '3001112222', '+573001112222')`
+      ),
+      db().prepare(
+        `INSERT INTO orders (order_id, customer_id, program_code, amount, currency, tax)
+         SELECT order_id, (SELECT id FROM customers), 'squai-one', 399000, 'COP', 'vat-19'
+         FROM (SELECT 'squai-one-a' AS order_id UNION ALL SELECT 'squai-one-b')`
+      ),
+    ]);
+    const insert = (orderId: string, kind: string, number: number, status = 'pending') =>
+      db()
+        .prepare(
+          `INSERT INTO electronic_documents (order_id, kind, prefix, number, status, issued_at)
+           VALUES (?, ?, 'SETP', ?, ?, '2026-11-27T15:00:00.000Z')`
+        )
+        .bind(orderId, kind, number, status)
+        .run();
+
+    await insert('squai-one-a', 'invoice', 990000000);
+    await expect(insert('squai-one-a', 'invoice', 990000001)).rejects.toThrow();
+    await expect(insert('squai-one-b', 'invoice', 990000000)).rejects.toThrow();
+    await expect(insert('squai-one-b', 'invoice', 990000001, 'lost')).rejects.toThrow();
+    await expect(insert('squai-one-b', 'debit_note', 990000001)).rejects.toThrow();
+    await expect(insert('squai-one-x', 'invoice', 990000002)).rejects.toThrow();
+    await insert('squai-one-a', 'credit_note', 990000003);
+
+    const document = await db()
+      .prepare(`SELECT status, attempts, cufe, track_id FROM electronic_documents WHERE kind = 'invoice'`)
+      .first();
+    expect(document).toEqual({ status: 'pending', attempts: 0, cufe: null, track_id: null });
+
+    await db().prepare(`INSERT INTO document_sequences (prefix, next_number) VALUES ('SETP', 990000000)`).run();
+    await expect(
+      db().prepare(`INSERT INTO document_sequences (prefix, next_number) VALUES ('SETP', 1)`).run()
+    ).rejects.toThrow();
+  });
+});
+
+describe('0012_order_buyer', () => {
+  const insertOrder = (orderId: string, type: string | null, number: string | null, company: string | null) =>
+    db()
+      .prepare(
+        `INSERT INTO orders (order_id, customer_id, program_code, amount, currency, tax,
+           buyer_document_type, buyer_document_number, buyer_company_name)
+         VALUES (?, (SELECT id FROM customers), 'squai-one', 399000, 'COP', 'vat-19', ?, ?, ?)`
+      )
+      .bind(orderId, type, number, company)
+      .run();
+
+  it('conserva las ordenes existentes sin comprador y valida los datos de facturacion nuevos', async () => {
+    await db()
+      .prepare(
+        `INSERT INTO enrollments
+          (order_id, plan_code, status, full_name, email, country_code, phone, phone_e164, amount, currency)
+         VALUES ('squai-one-legacy', 'squai-one', 'approved', 'Ana', 'ana@x.co', '+57', '3001112222', '+573001112222', 399000, 'COP')`
+      )
+      .run();
+    await applyAll();
+
+    const legacy = await db()
+      .prepare(`SELECT buyer_document_type, buyer_document_number, buyer_company_name FROM orders WHERE order_id = 'squai-one-legacy'`)
+      .first();
+    expect(legacy).toEqual({ buyer_document_type: null, buyer_document_number: null, buyer_company_name: null });
+
+    await insertOrder('squai-one-cc', 'cc', '1020304050', null);
+    await insertOrder('squai-one-nit', 'nit', '900373076', 'Empresa de Prueba S.A.S.');
+    await insertOrder('squai-one-pasaporte', 'passport', 'AB123456', null);
+    await expect(insertOrder('squai-one-ti', 'ti', '1020304050', null)).rejects.toThrow();
+    await expect(insertOrder('squai-one-sin-numero', 'cc', null, null)).rejects.toThrow();
+    await expect(insertOrder('squai-one-sin-tipo', null, '1020304050', null)).rejects.toThrow();
+    await expect(insertOrder('squai-one-nit-sin-razon', 'nit', '900373076', null)).rejects.toThrow();
+    await expect(insertOrder('squai-one-cc-con-razon', 'cc', '1020304050', 'Empresa')).rejects.toThrow();
+  });
+});
+
+describe('0013_invoice_stuck_alerts', () => {
+  it('conserva los documentos existentes sin marca de alerta stuck', async () => {
+    await applyD1Migrations(
+      db(),
+      env.TEST_MIGRATIONS.filter((m) => m.name < '0013')
+    );
+    await db().batch([
+      db().prepare(
+        `INSERT INTO customers (email, full_name, country_code, phone, phone_e164)
+         VALUES ('ana@x.co', 'Ana', '+57', '3001112222', '+573001112222')`
+      ),
+      db().prepare(
+        `INSERT INTO orders (order_id, customer_id, program_code, amount, currency, tax)
+         VALUES ('squai-one-a', (SELECT id FROM customers), 'squai-one', 399000, 'COP', 'vat-19')`
+      ),
+      db().prepare(
+        `INSERT INTO electronic_documents (order_id, kind, prefix, number, status, issued_at)
+         VALUES ('squai-one-a', 'invoice', 'SETP', 990000000, 'sent', '2026-11-27T15:00:00.000Z')`
+      ),
+    ]);
+
+    await applyAll();
+
+    const document = await db()
+      .prepare(`SELECT number, status, stuck_alerted_at FROM electronic_documents`)
+      .first();
+    expect(document).toEqual({ number: 990000000, status: 'sent', stuck_alerted_at: null });
+  });
+});
+
+describe('0014_invoice_emails', () => {
+  const applyBefore0014 = () => applyD1Migrations(db(), env.TEST_MIGRATIONS.filter((m) => m.name < '0014'));
+
+  const seedOrder = async () => {
+    await db()
+      .prepare(
+        `INSERT INTO customers (email, full_name, country_code, phone, phone_e164)
+         VALUES ('ana@x.co', 'Ana', '+57', '3001112222', '+573001112222')`
+      )
+      .run();
+    await db()
+      .prepare(
+        `INSERT INTO orders (order_id, customer_id, program_code, amount, currency, status)
+         SELECT 'squai-one-x', id, 'squai-one', 440000, 'COP', 'approved' FROM customers`
+      )
+      .run();
+  };
+
+  const insertEmail = (kind: string) =>
+    db()
+      .prepare(
+        `INSERT INTO email_messages (order_id, customer_id, program_code, kind, template_id)
+         SELECT 'squai-one-x', id, 'squai-one', ?, 1 FROM customers`
+      )
+      .bind(kind)
+      .run();
+
+  it('conserva los correos existentes sin factura adjunta', async () => {
+    await applyBefore0014();
+    await seedOrder();
+    await db()
+      .prepare(
+        `INSERT INTO email_messages (order_id, customer_id, program_code, kind, template_id, status, attempts, provider_message_id, sent_at)
+         SELECT 'squai-one-x', id, 'squai-one', 'confirmation', 1, 'sent', 1, '<id@brevo>', '2026-11-27T15:00:00.000Z' FROM customers`
+      )
+      .run();
+
+    await applyAll();
+
+    const { results } = await db().prepare('SELECT * FROM email_messages').all<Record<string, unknown>>();
+    expect(results).toMatchObject([
+      {
+        order_id: 'squai-one-x',
+        kind: 'confirmation',
+        status: 'sent',
+        attempts: 1,
+        provider_message_id: '<id@brevo>',
+        sent_at: '2026-11-27T15:00:00.000Z',
+        includes_invoice: 0,
+      },
+    ]);
+  });
+
+  it('acepta el correo de la factura una sola vez por orden', async () => {
+    await applyAll();
+    await seedOrder();
+
+    await expect(insertEmail('invoice')).resolves.toBeDefined();
+    await expect(insertEmail('invoice')).rejects.toThrow();
+    await expect(insertEmail('otro')).rejects.toThrow();
   });
 });
