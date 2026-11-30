@@ -120,7 +120,7 @@ const { ui } = await getSiteContent();
     position: relative;
     z-index: 10;
     width: 100%;
-    padding: var(--section-py) 0 var(--books-pb);
+    padding: var(--section-py) 0 max(var(--books-pb), var(--edge-r));
     overflow: clip;
     background: #fff;
     color: var(--midnight);

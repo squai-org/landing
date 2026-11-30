@@ -2,11 +2,13 @@ import { existsSync } from 'node:fs';
 import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { youtubeVideoId } from '../../src/lib/youtube';
 import { decodeHtml, service, site } from './content';
 
 const dist = path.join(import.meta.dirname, '../../dist');
 const one = service('squai-one');
 const video = one.video!;
+const hasVideo = video.url !== undefined && youtubeVideoId(video.url) !== undefined;
 const syllabus = one.syllabus!;
 const modules = syllabus.modules;
 const attr = (tag: string, name: string) => decodeHtml(new RegExp(`\\s${name}="([^"]*)"`).exec(tag)?.[1] ?? '');
@@ -29,7 +31,21 @@ const publishedCss = async () => {
   return [page, ...sheets].join('\n');
 };
 
-describe('Squai One: presentacion', () => {
+describe('Squai One: seccion del video solo con URL de YouTube valida', () => {
+  it('la seccion existe si y solo si el contenido tiene una URL valida', async () => {
+    const page = await readFile(path.join(dist, 'servicios/squai-one.html'), 'utf8');
+
+    expect(page.includes('<section id="presentacion"')).toBe(hasVideo);
+  });
+
+  it.skipIf(hasVideo || !video.mediaNote)('sin URL no aparece el estado pendiente del video', async () => {
+    const page = await readFile(path.join(dist, 'servicios/squai-one.html'), 'utf8');
+
+    expect(decodeHtml(page)).not.toContain(video.mediaNote!);
+  });
+});
+
+describe.skipIf(!hasVideo)('Squai One: presentacion', () => {
   let page = '';
   let section = '';
 
@@ -61,10 +77,12 @@ describe('Squai One: presentacion', () => {
     expect(decodeHtml(section)).toContain(video.cta!.label);
   });
 
-  it.skipIf(Boolean(video.url) || !video.mediaNote)('sin video, la figura lleva el apunte del pie del contenido', () => {
+  it('con video, la figura trae el reproductor y no el apunte pendiente', () => {
     const figure = section.slice(section.indexOf('<figure'), section.indexOf('</figure>'));
 
-    expect(decodeHtml(figure)).toContain(video.mediaNote!);
+    expect(figure).toMatch(/data-video-play/);
+    expect(figure).toMatch(/data-embed-url="https:\/\/www\.youtube-nocookie\.com\/embed\/[A-Za-z0-9_-]{11}/);
+    if (video.mediaNote) expect(decodeHtml(figure)).not.toContain(video.mediaNote);
   });
 
   it('el fondo es la forma que respira de las secciones nuevas', () => {

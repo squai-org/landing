@@ -22,6 +22,7 @@ import Footer from '../../components/Footer.astro';
 import ContactModal from '../../components/ContactModal.astro';
 import Button from '../../components/Button.astro';
 import { getSiteContent } from '../../lib/content';
+import { youtubeVideoId } from '../../lib/youtube';
 import {
   absoluteUrl,
   breadcrumbSchema,
@@ -75,7 +76,7 @@ const schemas = [
   {service.hero ? <OneHero service={service} /> : <ServiceHero service={service} />}
   {service.keyFacts && <OneKeyFacts service={service} />}
 
-  {service.video && <VideoSection video={service.video} />}
+  {service.video?.url && youtubeVideoId(service.video.url) && <VideoSection video={service.video} />}
 
   {
     service.payback && (
