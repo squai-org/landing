@@ -6,15 +6,14 @@ import type { Service } from '../lib/content';
 import '../styles/one-sections.css';
 
 interface Props {
-  video: NonNullable<Service['video']>;
+  video: NonNullable<Service['video']> & { url: string };
 }
 
 const { video } = Astro.props;
-const videoId = video.url ? youtubeVideoId(video.url) : undefined;
-const embedUrl = videoId ? youtubeEmbedUrl(videoId) : undefined;
+const embedUrl = youtubeEmbedUrl(youtubeVideoId(video.url)!);
 const playerArt = '/illustrations/pasos/paso-4.svg';
 const peeps = ['/illustrations/peeps/peep-standing-14.svg', '/illustrations/peeps/peep-standing-30.svg'] as const;
-const mediaNote = embedUrl ? video.mediaNoteReady : video.mediaNote;
+const mediaNote = video.mediaNoteReady;
 ---
 
 <section id="presentacion" class="video-section one-u" aria-labelledby="video-title" data-header-tone="light">
@@ -64,23 +63,19 @@ const mediaNote = embedUrl ? video.mediaNoteReady : video.mediaNote;
                 decoding="async"
               />
             </div>
-            {
-              embedUrl && (
-                <button
-                  type="button"
-                  class="video-play"
-                  data-video-play
-                  data-embed-url={embedUrl}
-                  data-video-title={video.iframeTitle}
-                  aria-label={`${video.playLabel}: ${video.iframeTitle}`}
-                >
-                  <span class="video-play-pill" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" width="22" height="22" focusable="false"><path d="M8 5.5v13l11-6.5z" fill="currentColor"></path></svg>
-                    {video.playLabel}
-                  </span>
-                </button>
-              )
-            }
+            <button
+              type="button"
+              class="video-play"
+              data-video-play
+              data-embed-url={embedUrl}
+              data-video-title={video.iframeTitle}
+              aria-label={`${video.playLabel}: ${video.iframeTitle}`}
+            >
+              <span class="video-play-pill" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="22" height="22" focusable="false"><path d="M8 5.5v13l11-6.5z" fill="currentColor"></path></svg>
+                {video.playLabel}
+              </span>
+            </button>
           </div>
           {
             (video.mediaTitle || mediaNote) && (
