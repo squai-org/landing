@@ -25,6 +25,7 @@ import {
 } from '../repositories/email-message.repository';
 import { findDocument } from '../repositories/electronic-document.repository';
 import type { Env } from '../types';
+import { hasInvoicingSecrets } from './invoicing-mode';
 import { invoiceAttachment, type InvoiceEmailAttachment } from './invoice-attachment.service';
 import { programStatus, type ProgramStatus } from './program.service';
 
@@ -224,6 +225,7 @@ const deliver = async (
 };
 
 const confirmationInvoice = async (env: Env, orderId: string): Promise<BrevoAttachment | undefined> => {
+  if (!hasInvoicingSecrets(env)) return undefined;
   if (!(await attachInvoiceToConfirmation(env.DB, orderId))) return undefined;
 
   const invoice = await prepareInvoice(env, orderId, invoiceAttachmentTimeout.confirmationMs);
@@ -278,6 +280,8 @@ const deliverInvoice = async (env: Env, template: BrevoTemplate, data: Confirmat
 };
 
 export const sendInvoiceEmail = async (env: Env, orderId: string, now: Date): Promise<void> => {
+  if (!hasInvoicingSecrets(env)) return;
+
   const document = await findDocument(env.DB, orderId, 'invoice');
   if (document?.status !== 'accepted') return;
 
@@ -322,6 +326,8 @@ export const retryConfirmations = async (env: Env, now: Date): Promise<void> => 
 };
 
 export const retryInvoiceEmails = async (env: Env, now: Date): Promise<void> => {
+  if (!hasInvoicingSecrets(env)) return;
+
   const template = brevoTemplate(env, 'invoice');
   if (!template) return;
 

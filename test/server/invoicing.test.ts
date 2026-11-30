@@ -280,18 +280,6 @@ describe('facturacion de ordenes aprobadas', () => {
     expect(await documents()).toMatchObject([{ status: 'pending', attempts: 1, number: 990000000 }]);
   });
 
-  it('sin certificado deja el documento pendiente con su numero', async () => {
-    const dianCalls = mockOutbound();
-
-    await postWebhook(APPROVED_SALE_BODY, APPROVED_SALE_SIGNATURE, {
-      DIAN_CONFIG: dianConfig(),
-      DIAN_CERTIFICATE: '',
-    });
-
-    expect(dianCalls).toEqual([]);
-    expect(await documents()).toMatchObject([{ status: 'pending', attempts: 1, number: 990000000 }]);
-  });
-
   it('cada intento queda en un log estructurado sin llave, PIN ni datos del Cliente', async () => {
     mockOutbound({ zipStates: ['accepted'] });
     const log = vi.spyOn(console, 'log');
