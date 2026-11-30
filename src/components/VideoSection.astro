@@ -1,19 +1,19 @@
 ---
 import Button from './Button.astro';
 import OneBackdrop from './OneBackdrop.astro';
-import { youtubeEmbedUrl, youtubeVideoId } from '../lib/youtube';
+import { youtubeEmbedUrl } from '../lib/youtube';
 import type { Service } from '../lib/content';
 import '../styles/one-sections.css';
 
 interface Props {
-  video: NonNullable<Service['video']> & { url: string };
+  video: NonNullable<Service['video']>;
+  videoId: string;
 }
 
-const { video } = Astro.props;
-const embedUrl = youtubeEmbedUrl(youtubeVideoId(video.url)!);
+const { video, videoId } = Astro.props;
+const embedUrl = youtubeEmbedUrl(videoId);
 const playerArt = '/illustrations/pasos/paso-4.svg';
 const peeps = ['/illustrations/peeps/peep-standing-14.svg', '/illustrations/peeps/peep-standing-30.svg'] as const;
-const mediaNote = video.mediaNoteReady;
 ---
 
 <section id="presentacion" class="video-section one-u" aria-labelledby="video-title" data-header-tone="light">
@@ -78,10 +78,10 @@ const mediaNote = video.mediaNoteReady;
             </button>
           </div>
           {
-            (video.mediaTitle || mediaNote) && (
+            (video.mediaTitle || video.mediaNoteReady) && (
               <figcaption class="video-caption">
                 {video.mediaTitle && <span class="one-h3 video-media-title">{video.mediaTitle}</span>}
-                {mediaNote && <span class="one-hand video-media-note">{mediaNote}</span>}
+                {video.mediaNoteReady && <span class="one-hand video-media-note">{video.mediaNoteReady}</span>}
               </figcaption>
             )
           }
