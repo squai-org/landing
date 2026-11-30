@@ -234,7 +234,10 @@ const saleOf = async (env: Env, order: InvoicedOrder): Promise<Sale> => {
 
 export const invoiceApprovedOrder = async (env: Env, orderId: string, now: Date): Promise<void> => {
   const invoicing = invoicingMode(env, now);
-  if (invoicing.mode === 'off') return;
+  if (invoicing.mode === 'off') {
+    publishEvent({ event: 'invoice.skipped', reason: 'no_config', orderId });
+    return;
+  }
   if (invoicing.mode === 'invalid') {
     publishEvent({ event: 'invoice.alert', reason: 'resolution_invalid', orderId, detail: invoicing.detail });
     return;

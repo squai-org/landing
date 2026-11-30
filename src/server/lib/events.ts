@@ -34,7 +34,13 @@ export interface InvoiceFailureEvent {
   detail: string;
 }
 
-export type BillingEvent = InvoiceAttemptEvent | InvoiceAlertEvent | InvoiceFailureEvent;
+export interface InvoiceSkippedEvent {
+  event: 'invoice.skipped';
+  reason: 'no_config';
+  orderId: string;
+}
+
+export type BillingEvent = InvoiceAttemptEvent | InvoiceAlertEvent | InvoiceFailureEvent | InvoiceSkippedEvent;
 
 export const publishEvent = (event: BillingEvent): void => {
   console.log({ ...event, at: new Date().toISOString() });

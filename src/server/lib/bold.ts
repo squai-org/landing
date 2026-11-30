@@ -66,6 +66,8 @@ const fromHex = (hex: string): Uint8Array | null => {
   return bytes;
 };
 
+const HMAC_SHA256_BLOCK_BYTES = 64;
+
 export const verifyBoldWebhookSignature = async (
   secretKey: string,
   rawBody: string,
@@ -80,7 +82,7 @@ export const verifyBoldWebhookSignature = async (
 
   const key = await crypto.subtle.importKey(
     'raw',
-    new TextEncoder().encode(secretKey),
+    secretKey ? new TextEncoder().encode(secretKey) : new Uint8Array(HMAC_SHA256_BLOCK_BYTES),
     { name: 'HMAC', hash: 'SHA-256' },
     false,
     ['verify']

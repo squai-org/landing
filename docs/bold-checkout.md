@@ -74,6 +74,10 @@ quién llegue primero. `GET /api/checkout/status` responde
 `{ ok, order: { status, programCode, amount, currency, fullName } }`, o 404
 `order_not_found`.
 
+### Firma del webhook en TEST
+
+Bold firma el webhook con HMAC-SHA256 sobre el cuerpo en base64. En el ambiente de pruebas usa una llave secreta vacía en lugar de la llave secreta real (https://www.developers.bold.co/webhook). Por eso los Previews llevan la variable `BOLD_SANDBOX_WEBHOOK = "true"` en `previews.vars` de `wrangler.jsonc`: con ella el Worker valida la firma con la llave vacía y rechaza la firmada con la real. Producción no la tiene y exige `BOLD_SECRET_KEY`. Un test (`test/build/wrangler-config.test.ts`) falla si la variable aparece fuera de `previews`. No se carga a mano en el dashboard de producción.
+
 ### La consulta de estado
 
 ```

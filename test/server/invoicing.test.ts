@@ -179,14 +179,18 @@ describe('facturacion de ordenes aprobadas', () => {
     expect(document?.cufe).toMatch(/^[0-9a-f]{96}$/);
   });
 
-  it('sin DIAN_CONFIG no crea documentos ni llama a la DIAN', async () => {
+  it('sin DIAN_CONFIG no crea documentos ni llama a la DIAN, y lo deja en el log', async () => {
     const dianCalls = mockOutbound();
+    const log = vi.spyOn(console, 'log');
 
     const res = await postWebhook(APPROVED_SALE_BODY, APPROVED_SALE_SIGNATURE);
 
     expect(res.status).toBe(200);
     expect(dianCalls).toEqual([]);
     expect(await documents()).toEqual([]);
+    expect(events(log)).toContainEqual(
+      expect.objectContaining({ event: 'invoice.skipped', reason: 'no_config', orderId: 'SQUAI-ONE-TEST' }),
+    );
   });
 
   it.each([

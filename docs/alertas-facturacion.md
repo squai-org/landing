@@ -13,6 +13,8 @@ Todas salen como `{"event":"invoice.alert","reason":"<motivo>", ...}` con `order
 | `resolution_invalid` | `DIAN_CONFIG` es inválido, la resolución está vencida o se agotó el rango. La facturación queda apagada. | Cargar una configuración válida en el entorno. |
 | `voided_invoiced` | Bold anuló (`VOID_APPROVED`) una Orden que ya tenía factura. No se emite nota crédito automática. | Emitir la nota crédito a mano con el script. |
 
+Si el entorno no tiene `DIAN_CONFIG`, cada Orden aprobada deja `invoice.skipped` con `reason: "no_config"`: la facturación está apagada y no se crea documento. No es una alerta.
+
 Las fallas que no son de la DIAN salen como `invoice.failure` con `stage` y `detail`: `retry` (el cron no pudo reintentar la factura), `attachment` (no se pudo armar el ZIP de la factura para el correo) y `email` (Brevo no envió el correo de la factura). No son alertas: el cron reintenta, y la factura llega en un segundo correo si no alcanzó a ir en la confirmación.
 
 Los errores de la DIAN pueden repetir el documento del comprador. Antes de llegar a los logs y a `electronic_documents.errors`, ese número se reemplaza por `[documento del comprador]`.
