@@ -111,7 +111,7 @@ const [enrollmentDeadline, ...programDates] = ui.checkout.datesItems;
           </fieldset>
         </div>
 
-        <form id="checkout-form" data-form="checkout" data-endpoint={endpoints.checkoutSession} novalidate>
+        <form id="checkout-form" data-form="checkout" data-sales-panel="form" data-endpoint={endpoints.checkoutSession} novalidate>
           <input type="hidden" name="program" value={checkout.program} />
           <p class="form-instructions"><span aria-hidden="true">*</span> {ui.forms.required}</p>
 
@@ -205,7 +205,7 @@ const [enrollmentDeadline, ...programDates] = ui.checkout.datesItems;
             <Turnstile action="checkout" />
           </div>
 
-          <div class="form-submit" data-sales-panel="form">
+          <div class="form-submit">
             <Button variant="primary" type="submit" block arrow>{labels.reserve}</Button>
             {
               ui.checkout.secureNote && (
@@ -231,17 +231,16 @@ const [enrollmentDeadline, ...programDates] = ui.checkout.datesItems;
             }
           </div>
 
-          <div class="sales-notice" data-sales-panel="upcoming" hidden>
-            <p class="sales-notice-title">{ui.checkout.status.upcomingTitle}</p>
-            <p class="one-small">{ui.checkout.status.upcomingBody}</p>
-          </div>
-          <div class="sales-notice" data-sales-panel="closed" hidden>
-            <p class="sales-notice-title">{ui.checkout.status.closedTitle}</p>
-            <p class="one-small">{ui.checkout.status.closedBody}</p>
-          </div>
-
           <div class="form-status" data-form-status role="status" aria-live="polite"></div>
         </form>
+        <div class="sales-notice" data-sales-panel="upcoming" hidden>
+          <p class="sales-notice-title">{ui.checkout.status.upcomingTitle}</p>
+          <p class="one-small">{ui.checkout.status.upcomingBody}</p>
+        </div>
+        <div class="sales-notice" data-sales-panel="closed" hidden>
+          <p class="sales-notice-title">{ui.checkout.status.closedTitle}</p>
+          <p class="one-small">{ui.checkout.status.closedBody}</p>
+        </div>
       </div>
     </div>
 

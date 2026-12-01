@@ -74,7 +74,7 @@ describe('orden de la seccion de compra en Squai One', () => {
     const privacy = section.indexOf('name="privacy_consent"');
     const invoice = section.indexOf('name="invoice_requested"');
     const widget = section.indexOf('turnstile-wrap');
-    const submit = section.indexOf('data-sales-panel="form"');
+    const submit = section.indexOf('class="form-submit"');
 
     expect(invoice).toBeGreaterThan(Math.max(terms, privacy));
     if (widget !== -1) expect(widget).toBeGreaterThan(invoice);
@@ -82,7 +82,7 @@ describe('orden de la seccion de compra en Squai One', () => {
   });
 
   it('bajo el boton van el pago seguro y despues la nota de cesion y devolucion, del contenido', () => {
-    const panel = decodeHtml(section.slice(section.indexOf('data-sales-panel="form"')));
+    const panel = decodeHtml(section.slice(section.indexOf('class="form-submit"')));
     const { secureNote, cessionNote } = site.ui.checkout;
 
     expect(cessionNote).toEqual(expect.any(String));
