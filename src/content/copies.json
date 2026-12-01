@@ -548,7 +548,7 @@
       "terms": {
         "title": "Términos de Servicio | Squai",
         "description": "Términos y condiciones de uso del programa Fundamentos de Inteligencia Artificial Generativa de Squai.",
-        "updated": "14 de septiembre de 2026",
+        "updated": "30 de noviembre de 2026",
         "sections": [
           {
             "title": "Quiénes somos",
@@ -955,14 +955,82 @@
                 "type": "paragraph",
                 "content": [
                   {
-                    "text": "Compartimos tus datos únicamente con plataformas que nos ayudan a prestar el servicio (servicios de correo electrónico, salas de videoconferencia y procesadores de pago). Estas plataformas tienen prohibido usar tu información para sus propios fines."
+                    "text": "Compartimos tus datos únicamente con plataformas que nos ayudan a prestar el servicio. Estas plataformas tienen prohibido usar tu información para sus propios fines. Son:"
+                  }
+                ]
+              },
+              {
+                "type": "list",
+                "items": [
+                  "Servicios de correo electrónico y salas de videoconferencia.",
+                  "Procesadores de pago.",
+                  "Umami, para contar las visitas de forma agregada.",
+                  "Microsoft Clarity, para ver cómo se usa la página."
+                ]
+              }
+            ]
+          },
+          {
+            "title": "7. Cookies y analítica",
+            "blocks": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "text": "En las páginas de Squai One y de confirmación de pago medimos cómo se usa el sitio para mejorarlo. No usamos cookies ni mostramos banner de cookies."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "text": "Qué recogemos:"
+                  }
+                ]
+              },
+              {
+                "type": "list",
+                "items": [
+                  "Datos de navegación agregados: qué páginas se visitan, desde qué enlace o campaña llegas, y qué dispositivo, navegador y país usas.",
+                  "Grabaciones y mapas de calor de cómo se interactúa con la página: movimientos del cursor, clics y desplazamiento."
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "text": "Para qué lo usamos: entender qué partes de la página funcionan y cuáles confunden, y mejorarla. No usamos estos datos para publicidad ni para identificarte."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "text": "Con qué proveedores: Umami y Microsoft Clarity, que tratan estos datos por cuenta de Squai y solo se cargan en esas dos páginas."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "text": "Tratamos estos datos conforme a la Ley 1581 de 2012 y al Decreto 1377 de 2013. Como titular tienes derecho a conocer, actualizar, rectificar y suprimir tus datos, y a revocar tu autorización, escribiéndonos a "
+                  },
+                  {
+                    "text": "team@squai.io",
+                    "href": "mailto:team@squai.io"
+                  },
+                  {
+                    "text": "."
                   }
                 ]
               }
             ]
           },
           {
-            "title": "7. Tus derechos como usuario",
+            "title": "8. Tus derechos como usuario",
             "blocks": [
               {
                 "type": "paragraph",
@@ -982,7 +1050,7 @@
             ]
           },
           {
-            "title": "8. Seguridad",
+            "title": "9. Seguridad",
             "blocks": [
               {
                 "type": "paragraph",
@@ -995,7 +1063,7 @@
             ]
           },
           {
-            "title": "9. Modificaciones",
+            "title": "10. Modificaciones",
             "blocks": [
               {
                 "type": "paragraph",
@@ -1008,7 +1076,7 @@
             ]
           },
           {
-            "title": "10. Contacto directo",
+            "title": "11. Contacto directo",
             "blocks": [
               {
                 "type": "paragraph",

@@ -5,7 +5,9 @@ import Seo from '../components/Seo.astro';
 import ScrollTopButton from '../components/ScrollTopButton.astro';
 import WhatsAppButton from '../components/WhatsAppButton.astro';
 import { getSiteContent } from '../lib/content';
-import { SITE_LANG } from '../lib/seo';
+import { SITE_LANG, canonicalPath } from '../lib/seo';
+import { analytics } from '../config/analytics';
+import { analyticsFor } from '../lib/analytics';
 import { resolveWhatsappConfig } from '../lib/whatsapp';
 
 interface Props {
@@ -24,6 +26,7 @@ const { services, ui } = await getSiteContent();
 const activeService = service ? services.find((item) => item.slug === service) : undefined;
 const whatsapp = resolveWhatsappConfig(ui.whatsapp, activeService?.whatsapp);
 
+const analyticsSettings = analyticsFor(analytics, canonicalPath(Astro.url.pathname));
 const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
 ---
 
@@ -71,7 +74,10 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
       )
     }
   </head>
-  <body data-client-copy={JSON.stringify({ modal: ui.modal, feedback: ui.feedback })}>
+  <body
+    data-client-copy={JSON.stringify({ modal: ui.modal, feedback: ui.feedback })}
+    data-analytics={analyticsSettings && JSON.stringify(analyticsSettings)}
+  >
     <a class="skip-link" href="#contenido">{ui.skip}</a>
     <slot />
     <div class="float-dock">
@@ -86,10 +92,17 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
   import { initMotion } from '../lib/motion-client';
   import { bindFloatLift } from '../lib/float-lift-client';
   import { markSectionJump } from '../lib/header-visibility-client';
+  import { startAnalytics } from '../lib/analytics-client';
+  import type { AnalyticsSettings } from '../lib/analytics';
 
   const clientCopy: ClientCopy = JSON.parse(document.body.dataset.clientCopy!);
 
   const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const analyticsSettings: AnalyticsSettings | undefined = document.body.dataset.analytics
+    ? JSON.parse(document.body.dataset.analytics)
+    : undefined;
+  if (analyticsSettings) startAnalytics(analyticsSettings, location.hostname, document);
 
   initMotion();
   bindFloatLift();
