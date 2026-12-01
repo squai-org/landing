@@ -75,19 +75,21 @@ const [enrollmentDeadline, ...programDates] = ui.checkout.datesItems;
             <p class="checkout-price-line">
               <span class="price-amount" data-bold-price data-state="loading"></span> <span class="price-currency" data-bold-currency></span>
             </p>
-            {
-              hasReference && (
-                <div class="checkout-reference-offer" data-reference-offer data-reference-prices={JSON.stringify(referencePrices)} hidden>
-                  <p class="checkout-reference-line">
-                    <s class="reference-price">
-                      <span class="sr-only">{ui.checkout.investment.referenceLabel}: </span>
-                      <span data-reference-amount />
-                    </s>
-                  </p>
-                </div>
-              )
-            }
-            <p class="checkout-vat-note" data-vat-note hidden>{ui.checkout.investment.vatIncluded}</p>
+            <div class="checkout-price-meta">
+              {
+                hasReference && (
+                  <div class="checkout-reference-offer" data-reference-offer data-reference-prices={JSON.stringify(referencePrices)} hidden>
+                    <p class="checkout-reference-line">
+                      <s class="reference-price">
+                        <span class="sr-only">{ui.checkout.investment.referenceLabel}: </span>
+                        <span data-reference-amount />
+                      </s>
+                    </p>
+                  </div>
+                )
+              }
+              <p class="checkout-vat-note" data-vat-note hidden>{ui.checkout.investment.vatIncluded}</p>
+            </div>
             {
               hasReference && offer && (
                 <p class="checkout-discount-line" data-reference-discount hidden>
@@ -180,31 +182,32 @@ const [enrollmentDeadline, ...programDates] = ui.checkout.datesItems;
                     <span class="consent-label">{billing.toggle}</span>
                   </span>
                 </label>
-                <fieldset id="checkout-billing-fields" class="checkout-billing-fields" data-billing-fields hidden disabled>
-                  <CustomSelect
-                    idPrefix="checkout"
-                    name="buyer_document_type"
-                    label={billing.documentType}
-                    placeholder={ui.forms.select}
-                    options={billing.documentTypes}
-                  />
-                  <label class="field-group" for="checkout-buyer-document-number">
-                    <span class="field-label">{billing.documentNumber} <span aria-hidden="true">*</span></span>
-                    <input id="checkout-buyer-document-number" type="text" name="buyer_document_number" required autocomplete="off" class="field" aria-describedby="checkout-buyer-document-number-error" />
-                    <span id="checkout-buyer-document-number-error" role="alert" class="field-error" data-field-error="buyer_document_number"></span>
-                  </label>
-                  <fieldset class="checkout-billing-fields" data-billing-company hidden disabled>
-                    <label class="field-group" for="checkout-buyer-company-name">
-                      <span class="field-label">{billing.companyName} <span aria-hidden="true">*</span></span>
-                      <input id="checkout-buyer-company-name" type="text" name="buyer_company_name" required autocomplete="organization" class="field" aria-describedby="checkout-buyer-company-name-error" />
-                      <span id="checkout-buyer-company-name-error" role="alert" class="field-error" data-field-error="buyer_company_name"></span>
-                    </label>
-                  </fieldset>
-                </fieldset>
               </div>
             </div>
             <Turnstile action="checkout" />
           </div>
+
+          <fieldset id="checkout-billing-fields" class="checkout-billing-fields" data-billing-fields hidden disabled>
+            <CustomSelect
+              idPrefix="checkout"
+              name="buyer_document_type"
+              label={billing.documentType}
+              placeholder={ui.forms.select}
+              options={billing.documentTypes}
+            />
+            <label class="field-group" for="checkout-buyer-document-number">
+              <span class="field-label">{billing.documentNumber} <span aria-hidden="true">*</span></span>
+              <input id="checkout-buyer-document-number" type="text" name="buyer_document_number" required autocomplete="off" class="field" aria-describedby="checkout-buyer-document-number-error" />
+              <span id="checkout-buyer-document-number-error" role="alert" class="field-error" data-field-error="buyer_document_number"></span>
+            </label>
+            <fieldset class="checkout-billing-company" data-billing-company hidden disabled>
+              <label class="field-group" for="checkout-buyer-company-name">
+                <span class="field-label">{billing.companyName} <span aria-hidden="true">*</span></span>
+                <input id="checkout-buyer-company-name" type="text" name="buyer_company_name" required autocomplete="organization" class="field" aria-describedby="checkout-buyer-company-name-error" />
+                <span id="checkout-buyer-company-name-error" role="alert" class="field-error" data-field-error="buyer_company_name"></span>
+              </label>
+            </fieldset>
+          </fieldset>
 
           <div class="form-submit">
             <Button variant="primary" type="submit" block arrow>{labels.reserve}</Button>
@@ -633,6 +636,8 @@ const [enrollmentDeadline, ...programDates] = ui.checkout.datesItems;
   .currency-option input:focus-visible + span { outline: 2px solid var(--periwinkle-11); outline-offset: 3px; }
 
   .checkout-price-group { display: flex; flex-direction: column; gap: 0.5rem; }
+  .checkout-price-meta { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.75rem; row-gap: 0.5rem; }
+  .checkout-price-meta:not(:has(> :not([hidden]))) { display: none; }
   .checkout-reference-offer { display: flex; flex-direction: column; gap: 0.5rem; }
   .checkout-reference-offer[hidden] { display: none; }
   .checkout-price-line {
@@ -698,8 +703,9 @@ const [enrollmentDeadline, ...programDates] = ui.checkout.datesItems;
   .checkout-consent-row { display: flex; flex-direction: column; gap: 1.5rem; }
   .checkout-consents { display: flex; flex-direction: column; gap: 1.5rem; }
   .checkout-billing { display: flex; flex-direction: column; gap: 1.5rem; }
-  .checkout-billing-fields { display: flex; flex-direction: column; gap: 1.5rem; min-width: 0; margin: 0; padding: 0; border: 0; }
-  .checkout-billing-fields[hidden] { display: none; }
+  .checkout-billing-fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; min-width: 0; margin: 0; padding: 0; border: 0; }
+  .checkout-billing-company { display: flex; flex-direction: column; grid-column: 1 / -1; min-width: 0; margin: 0; padding: 0; border: 0; }
+  .checkout-billing-fields[hidden], .checkout-billing-company[hidden] { display: none; }
   .one-signup-phone { display: grid; grid-template-columns: minmax(96px, auto) minmax(0, 1fr); gap: 0.5rem; }
 
   .one-signup :global(.field-group) { --group-gap: calc(var(--u) * 10); gap: var(--group-gap); }
@@ -744,6 +750,7 @@ const [enrollmentDeadline, ...programDates] = ui.checkout.datesItems;
   .consent-label a:hover { color: var(--periwinkle-11); }
   .one-signup :global(.field-error:empty) { margin-top: calc(var(--group-gap) * -1); }
   @media (min-width: 640px) {
+    :global(.form-submit .btn-block) { width: auto; align-self: flex-start; }
     :global(.form-submit .btn-block .btn-text) { flex: initial; }
   }
 
@@ -775,6 +782,7 @@ const [enrollmentDeadline, ...programDates] = ui.checkout.datesItems;
 
   @media (min-width: 640px) {
     .one-signup-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .checkout-billing-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1rem; }
     .currency-option span { padding-inline: 1.5rem; font-size: max(16px, calc(var(--u) * 17)); }
   }
   @media (min-width: 1024px) {
@@ -791,9 +799,7 @@ const [enrollmentDeadline, ...programDates] = ui.checkout.datesItems;
     .checkout-consents { gap: 10px; }
     .checkout-consent-row :global(.turnstile-wrap) { margin-top: 0; }
     .checkout-price-group { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; column-gap: 0.75rem; row-gap: 0.5rem; }
-    .checkout-reference-offer { display: contents; }
     .checkout-reference-line { margin: 0; }
-    .checkout-vat-note { grid-column: 1 / -1; }
     .checkout-discount-line { grid-column: 1 / -1; justify-self: start; }
   }
   @media (min-width: 1024px) and (max-width: 1366px) {

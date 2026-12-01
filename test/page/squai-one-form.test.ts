@@ -176,6 +176,22 @@ describe('pagina de Squai One: contrato del formulario', () => {
     expect(form.indexOf('data-consent-row')).toBeLessThan(form.indexOf('class="form-submit"'));
   });
 
+  it('los campos de factura van despues del Turnstile para que el widget no se mueva al abrirlos', () => {
+    const group = enclosingElement(form, 'data-consent-row', 'div');
+
+    expect(group).toContain('data-billing-toggle');
+    expect(group).not.toContain('data-billing-fields');
+    expect(form.indexOf('data-billing-fields')).toBeGreaterThan(form.indexOf('data-consent-row'));
+    expect(form.indexOf('data-billing-fields')).toBeLessThan(form.indexOf('class="form-submit"'));
+  });
+
+  it('IVA incluido comparte fila con el Precio de referencia', () => {
+    const meta = enclosingElement(page, 'class="checkout-price-meta"', 'div');
+
+    expect(meta).toContain('data-vat-note');
+    if (page.includes('data-reference-offer')) expect(meta).toContain('data-reference-offer');
+  });
+
   it('el Precio de referencia esta en la misma linea del Precio vigente y el descuento debajo', () => {
     const group = enclosingElement(page, 'class="checkout-price-group"', 'div');
     const price = group.indexOf('checkout-price-line');

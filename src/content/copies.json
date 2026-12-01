@@ -229,7 +229,7 @@
         "seatsText": "Grupo de máximo 30 personas.",
         "formTitle": "Fundamentos de Inteligencia Artificial Generativa.",
         "secureNote": "Pago seguro con tarjeta, PSE, Nequi o Bre-B. Confirmación por correo",
-        "cessionNote": "Puedes cederle tu cupo a otra persona. Y si por motivos de fuerza mayor, no puedes empezar el programa, te devolvemos el dinero.",
+        "cessionNote": "Puedes ceder tu cupo. Si por fuerza mayor no puedes empezar, te devolvemos el dinero.",
         "thanks": {
           "checking": "Estamos confirmando tu pago con Bold…",
           "approvedTitle": "¡Listo! Tu cupo quedó reservado",
@@ -543,7 +543,7 @@
       "legalName": "Squai S.A.S.",
       "nit": "902.071.792",
       "address": "[DIRECCION PENDIENTE]",
-      "phone": "+57 314 380 2400",
+      "phone": "+57 318 250 8742",
       "contact": "team@squai.io"
     },
     "legal": {

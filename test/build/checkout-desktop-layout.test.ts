@@ -38,10 +38,21 @@ describe('formulario de compra en escritorio', () => {
     const css = desktop();
 
     expect(rule(css, '.checkout-price-group')).toContain('grid-template-columns: auto minmax(0, 1fr)');
-    expect(rule(css, '.checkout-reference-offer')).toContain('display: contents');
+    expect(rule(css, '.checkout-vat-note')).toBe('');
     expect(rule(css, '.checkout-discount-line')).toContain('grid-column: 1 / -1');
     expect(styles).toMatch(/\.checkout-price-line \{[^}]*font-size: clamp\(2\.5rem, 3\.8vw, 3\.5rem\)/);
     expect(styles).toMatch(/\.checkout-reference-line \{[^}]*font-size: max\(17px, calc\(var\(--u\) \* 20\)\)/);
+  });
+
+  it('los campos de factura van en una fila de dos columnas desde 640 px', () => {
+    const tablet = styles.slice(styles.indexOf('@media (min-width: 640px) {\n    .one-signup-row'));
+
+    expect(rule(tablet, '.checkout-billing-fields')).toContain('grid-template-columns: repeat(2, minmax(0, 1fr))');
+    expect(rule(styles, '.checkout-billing-company')).toContain('grid-column: 1 / -1');
+  });
+
+  it('desde 640 px el area clicable del boton de pago termina donde termina el boton', () => {
+    expect(styles).toMatch(/@media \(min-width: 640px\) \{\s*:global\(\.form-submit \.btn-block\) \{ width: auto; align-self: flex-start; \}/);
   });
 
   it('en movil los checks y el Turnstile siguen apilados', () => {

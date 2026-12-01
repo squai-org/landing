@@ -46,6 +46,6 @@ describe('boton de envio del formulario', () => {
   });
 
   it('desde 640 px el texto del boton no se estira', () => {
-    expect(checkout).toMatch(/@media \(min-width: 640px\) \{\s*:global\(\.form-submit \.btn-block \.btn-text\) \{ flex: initial; \}\s*\}/);
+    expect(checkout).toMatch(/@media \(min-width: 640px\) \{[^}]*\}\s*:global\(\.form-submit \.btn-block \.btn-text\) \{ flex: initial; \}\s*\}/);
   });
 });
