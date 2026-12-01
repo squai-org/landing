@@ -66,20 +66,6 @@ const currencyLabels: Record<Currency, string> = { COP: ui.checkout.currency.cop
         </div>
 
         <div class="checkout-pricing">
-          <fieldset class="currency-picker" data-currency-picker>
-            <legend class="one-signup-label">{ui.checkout.currency.label}</legend>
-            <div class="currency-options">
-              {
-                CURRENCIES.map((currency, index) => (
-                  <label class="currency-option" data-currency-option={currency}>
-                    <input type="radio" name="currency" value={currency} form="checkout-form" checked={index === 0} />
-                    <span>{currencyLabels[currency]}</span>
-                  </label>
-                ))
-              }
-            </div>
-          </fieldset>
-
           <div class="checkout-price-group">
             <p class="checkout-price-line">
               <span class="price-amount" data-bold-price data-state="loading"></span> <span class="price-currency" data-bold-currency></span>
@@ -93,15 +79,32 @@ const currencyLabels: Record<Currency, string> = { COP: ui.checkout.currency.cop
                       <span data-reference-amount />
                     </s>
                   </p>
-                  {offer && (
-                    <p class="checkout-discount-line">
-                      <strong>{offer}</strong>
-                    </p>
-                  )}
                 </div>
               )
             }
+            <p class="checkout-vat-note" data-vat-note hidden>{ui.checkout.investment.vatIncluded}</p>
+            {
+              hasReference && offer && (
+                <p class="checkout-discount-line" data-reference-discount hidden>
+                  <strong>{offer}</strong>
+                </p>
+              )
+            }
           </div>
+
+          <fieldset class="currency-picker" data-currency-picker>
+            <legend class="one-signup-label">{ui.checkout.currency.label}</legend>
+            <div class="currency-options">
+              {
+                CURRENCIES.map((currency, index) => (
+                  <label class="currency-option" data-currency-option={currency}>
+                    <input type="radio" name="currency" value={currency} form="checkout-form" checked={index === 0} />
+                    <span>{currencyLabels[currency]}</span>
+                  </label>
+                ))
+              }
+            </div>
+          </fieldset>
         </div>
 
         <form id="checkout-form" data-form="checkout" data-endpoint={endpoints.checkoutSession} novalidate>
@@ -258,7 +261,7 @@ const currencyLabels: Record<Currency, string> = { COP: ui.checkout.currency.cop
   import { openBoldCheckout } from '../lib/bold-library';
   import { fetchProgram } from '../lib/program-client';
   import { type CheckoutSession, type CustomerData } from '../lib/bold-checkout';
-  import { discountedReference, formatAmount, formatPrice } from '../lib/price-presentation';
+  import { discountedReference, formatAmount, formatPrice, includesVat, submitLabel } from '../lib/price-presentation';
   import { billingFieldsView } from '../lib/billing-fields';
   import {
     buttonView,
@@ -305,12 +308,15 @@ const currencyLabels: Record<Currency, string> = { COP: ui.checkout.currency.cop
 
     const referenceOffer = document.querySelector<HTMLElement>('[data-reference-offer]');
     const referenceAmountSlot = referenceOffer?.querySelector<HTMLElement>('[data-reference-amount]') ?? null;
+    const discountLine = document.querySelector<HTMLElement>('[data-reference-discount]');
+    const vatNote = document.querySelector<HTMLElement>('[data-vat-note]');
     const referencePrices: Partial<Record<string, number>> = JSON.parse(referenceOffer?.dataset.referencePrices ?? '{}');
 
     const showReference = (currency: string) => {
       if (!referenceOffer) return;
       const listed = discountedReference(referencePrices, prices, currency);
       referenceOffer.hidden = listed === undefined;
+      if (discountLine) discountLine.hidden = listed === undefined;
       if (listed !== undefined && referenceAmountSlot) referenceAmountSlot.textContent = formatPrice(listed, currency);
     };
 
@@ -318,7 +324,9 @@ const currencyLabels: Record<Currency, string> = { COP: ui.checkout.currency.cop
       const currency = selectedCurrency();
       const amount = prices[currency];
       if (amount !== undefined) showPrice(amount, currency);
+      if (vatNote) vatNote.hidden = amount === undefined || !includesVat(currency);
       showReference(currency);
+      render();
     };
 
     const loadPrice = async () => {
@@ -373,7 +381,9 @@ const currencyLabels: Record<Currency, string> = { COP: ui.checkout.currency.cop
       const view = buttonView(phase, { terms: Boolean(termsBox?.checked), privacy: Boolean(privacyBox?.checked) });
       submit.classList.toggle('btn-primary', view.variant === 'primary');
       submit.classList.toggle('btn-dark', view.variant === 'dark');
-      if (labelNode) labelNode.textContent = labels[view.text];
+      if (labelNode) {
+        labelNode.textContent = view.text === 'reserve' ? submitLabel(labels.reserve, prices, selectedCurrency(), current?.session) : labels[view.text];
+      }
       form.dataset.checkoutPhase = phase;
       if (view.locked) submit.disabled = view.disabled;
       else document.dispatchEvent(new Event('squai:form-sync'));
@@ -637,6 +647,14 @@ const currencyLabels: Record<Currency, string> = { COP: ui.checkout.currency.cop
     animation: price-pulse 1.4s ease-in-out infinite;
   }
   @keyframes price-pulse { 50% { opacity: 0.45; } }
+  .checkout-vat-note {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: max(15px, calc(var(--u) * 16));
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--neutral-11);
+  }
   .checkout-reference-line {
     margin: 0.125rem 0 0;
     font-family: var(--font-display);
@@ -765,6 +783,7 @@ const currencyLabels: Record<Currency, string> = { COP: ui.checkout.currency.cop
     .checkout-price-group { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; column-gap: 0.75rem; row-gap: 0.5rem; }
     .checkout-reference-offer { display: contents; }
     .checkout-reference-line { margin: 0; }
+    .checkout-vat-note { grid-column: 1 / -1; }
     .checkout-discount-line { grid-column: 1 / -1; justify-self: start; }
   }
   @media (prefers-reduced-motion: reduce) {

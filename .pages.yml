@@ -2962,6 +2962,11 @@ content:
                             description: La lee el lector de pantalla antes del precio tachado. El valor del precio se edita en Squai One → Inversión.
                             type: string
                             required: true
+                          - name: vatIncluded
+                            label: Texto de IVA incluido
+                            description: Se muestra junto al precio solo cuando la moneda elegida es COP.
+                            type: string
+                            required: true
                           - name: discountLabel
                             label: Texto del descuento
                             description: Debe incluir {percent}, que se reemplaza por el porcentaje de descuento.
