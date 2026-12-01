@@ -75,10 +75,6 @@ const schemas = [
 
   <main id="contenido">
   {service.hero ? <OneHero service={service} /> : <ServiceHero service={service} />}
-  {service.keyFacts && <OneKeyFacts service={service} />}
-
-  {service.video && videoId && <VideoSection video={service.video} videoId={videoId} />}
-
   {
     service.payback && (
       <div class="content-shell content-shell-spaced">
@@ -97,9 +93,13 @@ const schemas = [
 
   {service.outcomes && <OneOutcomes outcomes={service.outcomes} cta={service.cta} />}
 
-  {service.howItWorks && <HowItWorks flow={service.howItWorks} cta={service.cta} />}
+  {service.video && videoId && <VideoSection video={service.video} videoId={videoId} />}
+
+  {service.keyFacts && <OneKeyFacts service={service} />}
 
   {service.syllabus && <Syllabus syllabus={service.syllabus} cta={service.cta} />}
+
+  {service.howItWorks && <HowItWorks flow={service.howItWorks} cta={service.cta} />}
 
   <div class="content-shell content-shell-joined">
 

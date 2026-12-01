@@ -127,10 +127,11 @@ const peeps = ['/illustrations/peeps/peep-standing-14.svg', '/illustrations/peep
     position: relative;
     z-index: 0;
     width: 100%;
-    padding-top: var(--section-py);
-    padding-bottom: calc(var(--section-py) + var(--edge-r));
+    margin-top: calc(var(--edge-r) * -1);
+    padding-top: calc(var(--section-py) + var(--edge-r));
+    padding-bottom: var(--section-py);
     overflow: hidden;
-    border-radius: var(--edge-r) var(--edge-r) 0 0;
+    border-radius: 0 0 var(--edge-r) var(--edge-r);
     background: var(--periwinkle-2);
     color: var(--midnight);
     scroll-margin-top: 4rem;

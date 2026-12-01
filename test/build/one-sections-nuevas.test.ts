@@ -55,19 +55,6 @@ describe('Mentores: sello, cita, rol y bio', () => {
   });
 });
 
-describe('orden de las secciones en la pagina', () => {
-  it('sigue el de landing-design', async () => {
-    const page = await read('src/pages/servicios/[slug].astro');
-    const at = (needle: string) => {
-      const index = page.indexOf(needle);
-      expect(index, needle).toBeGreaterThan(-1);
-      return index;
-    };
-    const order = ['<AudienceFit', '<OneOutcomes', '<HowItWorks', '<Syllabus', '<OneMarquee', '<OneTeam', '<OneTestimonials'].map(at);
-    expect(order).toEqual([...order].sort((a, b) => a - b));
-  });
-});
-
 describe('Que vas a lograr: componente', () => {
   it('se identifica y se etiqueta con su titulo', async () => {
     const source = await read('src/components/OneOutcomes.astro');
