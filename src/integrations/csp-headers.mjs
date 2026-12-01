@@ -25,17 +25,8 @@ const TURNSTILE = 'https://challenges.cloudflare.com';
  * https://developers.bold.co/pagos-en-linea/boton-de-pagos/integracion-manual/integracion-manual
  */
 const BOLD = 'https://checkout.bold.co';
-/**
- * Umami Cloud: el script se sirve desde cloud.umami.is y envia los datos a
- * gateway.umami.is por defecto.
- * https://docs.umami.is/docs/bypass-ad-blockers
- */
 const UMAMI_SCRIPT = 'https://cloud.umami.is';
 const UMAMI_GATEWAY = 'https://gateway.umami.is';
-/**
- * Microsoft Clarity: la guia oficial de CSP pide permitir estos dos origenes.
- * https://learn.microsoft.com/en-us/clarity/setup-and-installation/clarity-csp
- */
 const CLARITY = 'https://*.clarity.ms https://c.bing.com';
 const YOUTUBE_NOCOOKIE = 'https://www.youtube-nocookie.com';
 /**

@@ -47,19 +47,16 @@ describe('analitica en el HTML compilado', () => {
 });
 
 describe('politica de privacidad y analitica', () => {
-  const privacyText = JSON.stringify(site.legal.privacy.sections);
+  const sectionTexts = site.legal.privacy.sections.map((section) => JSON.stringify(section));
+  const mentioning = (provider: string) => sectionTexts.filter((text) => text.includes(provider));
 
-  it('menciona a cada proveedor que la pagina carga', () => {
+  it('la pagina carga analitica con los IDs configurados', () => {
     expect(analytics.umamiWebsiteId).not.toBe('');
-    expect(privacyText).toContain('Umami');
     expect(analytics.clarityProjectId).not.toBe('');
-    expect(privacyText).toContain('Microsoft Clarity');
   });
 
-  it('tiene una seccion de cookies y analitica', () => {
-    const titles = site.legal.privacy.sections.map((section) => section.title.toLowerCase());
-
-    expect(titles.some((title) => title.includes('cookies y analítica'))).toBe(true);
+  it.each(analytics.providers)('%s se nombra entre quienes reciben datos y en su propia seccion', (provider) => {
+    expect(mentioning(provider).length).toBeGreaterThanOrEqual(2);
   });
 });
 
