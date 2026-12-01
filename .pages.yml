@@ -513,7 +513,7 @@ content:
                 description: Vacío usa el texto del botón principal.
                 type: string
               - name: supportSchedule
-                label: Línea de horario y oferta
+                label: Línea de inicio y horario
                 description: Si la llenas, reemplaza las fechas y el horario que salen de la base de datos.
                 type: string
               - name: supportOffer
