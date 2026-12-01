@@ -42,6 +42,12 @@ const applyPublished = () =>
 
 const applyAll = () => applyD1Migrations(db(), env.TEST_MIGRATIONS);
 
+const applyThrough = (last: string) =>
+  applyD1Migrations(
+    db(),
+    env.TEST_MIGRATIONS.filter((m) => m.name <= last)
+  );
+
 beforeEach(async () => {
   await wipe();
   await applyPublished();
@@ -184,7 +190,7 @@ describe('0007_programs_prices', () => {
       .prepare(`UPDATE payment_plans SET updated_at = '2026-10-05 14:30:00' WHERE code = 'squai-one'`)
       .run();
 
-    await applyAll();
+    await applyThrough('0007_programs_prices.sql');
 
     const program = await db().prepare('SELECT code, description, starts_on, ends_on, schedule FROM programs').all();
     expect(program.results).toEqual([
@@ -689,5 +695,44 @@ describe('0015_manual_invoices', () => {
       { order_id: 'squai-one-cc', buyer_document_type: 'cc', buyer_document_number: '1020304050', buyer_company_name: null, bill_to: 'Ana Rojas' },
       { order_id: 'squai-one-nit', buyer_document_type: 'nit', buyer_document_number: '900373076', buyer_company_name: 'Empresa de Prueba S.A.S.', bill_to: 'Empresa de Prueba S.A.S.' },
     ]);
+  });
+});
+
+describe('0016_usd_price_148', () => {
+  const COHORT_SWITCH = '2027-01-01T05:00:00.000Z';
+
+  const prices = async () => {
+    const { results } = await db()
+      .prepare('SELECT currency, amount, valid_from FROM program_prices ORDER BY currency, valid_from')
+      .all<{ currency: string; amount: number; valid_from: string }>();
+    return results;
+  };
+
+  it('lleva el precio USD vigente de 147 a 148 y deja intactos el COP, el de referencia y los de enero', async () => {
+    await applyThrough('0015_manual_invoices.sql');
+    const before = await prices();
+
+    await applyAll();
+    const after = await prices();
+
+    const changed = after.filter((row, i) => row.amount !== before[i]?.amount);
+    expect(after).toHaveLength(before.length);
+    expect(changed).toHaveLength(1);
+    expect(changed[0]).toMatchObject({ currency: 'USD', amount: 148 });
+    expect(before.find((row) => row.currency === 'USD' && row.valid_from < COHORT_SWITCH)?.amount).toBe(147);
+    expect(after.filter((row) => row.currency === 'USD').map((row) => row.amount)).toEqual([148, 185]);
+    expect(after.filter((row) => row.currency === 'COP')).toEqual(before.filter((row) => row.currency === 'COP'));
+  });
+
+  it('no toca un precio USD que ya no sea 147', async () => {
+    await applyThrough('0015_manual_invoices.sql');
+    await db()
+      .prepare(`UPDATE program_prices SET amount = 150 WHERE currency = 'USD' AND valid_from < ?`)
+      .bind(COHORT_SWITCH)
+      .run();
+
+    await applyAll();
+
+    expect((await prices()).filter((row) => row.currency === 'USD').map((row) => row.amount)).toEqual([150, 185]);
   });
 });
