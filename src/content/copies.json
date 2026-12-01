@@ -246,6 +246,7 @@
         },
         "investment": {
           "referenceLabel": "Precio de referencia",
+          "vatIncluded": "IVA incluido",
           "discountLabel": "{percent}% de descuento",
           "deadlineLabel": "hasta el {date}."
         },

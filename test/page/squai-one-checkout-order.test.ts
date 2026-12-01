@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { sectionOf } from './content';
+import { sectionOf, site } from './content';
 
 const dist = path.join(import.meta.dirname, '../../dist');
 
@@ -14,12 +14,12 @@ describe('orden de la seccion de compra en Squai One', () => {
     section = sectionOf(await readFile(path.join(dist, 'servicios/squai-one.html'), 'utf8'), 'inscripcion');
   });
 
-  it('el DOM sigue el orden visual en movil: titulo, cupos, precio, formulario, incluye y fechas', () => {
+  it('el DOM sigue el orden visual en movil: titulo, cupos, precio, moneda, formulario, incluye y fechas', () => {
     const marks = [
       'id="one-signup-title"',
       'checkout-seats',
-      'data-currency-picker',
       'data-bold-price',
+      'data-currency-picker',
       'id="checkout-form"',
       'checkout-includes',
       'checkout-dates',
@@ -36,5 +36,22 @@ describe('orden de la seccion de compra en Squai One', () => {
 
     expect(form).toBeLessThan(includes);
     expect(interactiveAfterIncludes).toEqual([]);
+  });
+
+  it('el precio y su nota de IVA van antes del selector de moneda', () => {
+    const picker = section.indexOf('data-currency-picker');
+    const price = section.indexOf('data-bold-price');
+    const vat = section.indexOf('data-vat-note');
+
+    expect(price).toBeGreaterThan(-1);
+    expect(vat).toBeGreaterThan(price);
+    expect(vat).toBeLessThan(picker);
+  });
+
+  it('la nota de IVA sale del contenido y arranca oculta hasta conocer la moneda', () => {
+    const note = section.match(/<[a-z]+[^>]*data-vat-note[^>]*>[^<]*/)?.[0] ?? '';
+
+    expect(note).toContain(site.ui.checkout.investment.vatIncluded);
+    expect(note).toMatch(/\shidden[\s>=]/);
   });
 });
