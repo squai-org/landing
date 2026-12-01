@@ -278,6 +278,7 @@ const [enrollmentDeadline, ...programDates] = ui.checkout.datesItems;
 <script>
   import { openBoldCheckout } from '../lib/bold-library';
   import { fetchProgram } from '../lib/program-client';
+  import { funnel } from '../lib/funnel-client';
   import { type CheckoutSession, type CustomerData } from '../lib/bold-checkout';
   import { discountedReference, formatAmount, formatPrice, includesVat, submitLabel } from '../lib/price-presentation';
   import { billingFieldsView } from '../lib/billing-fields';
@@ -435,6 +436,7 @@ const [enrollmentDeadline, ...programDates] = ui.checkout.datesItems;
       try {
         const redirectionUrl = `${window.location.origin}${root.dataset.returnPath ?? '/'}`;
         await openBoldCheckout(root.dataset.libraryUrl ?? '', current.session, redirectionUrl, current.customer);
+        funnel.boldOpen();
         showError('');
       } catch {
         showError(feedback.checkoutError);
@@ -474,6 +476,7 @@ const [enrollmentDeadline, ...programDates] = ui.checkout.datesItems;
     // Bold avisa por postMessage cuando el comprador cierra el modal.
     window.addEventListener('message', (event) => {
       if (event.origin !== boldOrigin || event.data?.type !== 'BOLD_CHECKOUT_EVENT') return;
+      funnel.boldClose();
       step('closed');
     });
 
@@ -498,8 +501,20 @@ const [enrollmentDeadline, ...programDates] = ui.checkout.datesItems;
     documentTypeInput?.addEventListener('input', syncBillingFields);
     syncBillingFields();
 
+    const touched = (event: Event) => {
+      if (event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement || event.target instanceof HTMLTextAreaElement) {
+        funnel.formStart(event.target.name);
+      }
+    };
+    form?.addEventListener('input', touched);
+    form?.addEventListener('change', touched);
     form?.addEventListener('input', edited);
     form?.addEventListener('change', edited);
+    new IntersectionObserver((entries, observer) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      funnel.checkoutView();
+      observer.disconnect();
+    }).observe(root);
     currencyInputs.forEach((input) =>
       input.addEventListener('change', (event) => {
         showSelectedPrice();
@@ -520,6 +535,7 @@ const [enrollmentDeadline, ...programDates] = ui.checkout.datesItems;
     // El Layout envia este evento cuando /api/checkout/session responde bien.
     document.addEventListener('squai:checkout-session', (event) => {
       const session = (event as CustomEvent<CheckoutSession>).detail;
+      funnel.submit(session.currency);
       showPrice(session.amount, session.currency);
 
       // Prellena el formulario de Bold con lo que la persona ya escribio.

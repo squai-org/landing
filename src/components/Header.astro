@@ -29,7 +29,7 @@ interface PageCta {
 }
 const pageCtaFor = (): PageCta => {
   if (navModal) return { label: ui.navigation.contactCta, target: { 'data-open-modal': navModal } };
-  if (isSquaiOne) return { label: ui.navigation.oneCta, target: { href: '#inscripcion', 'data-scroll-to': 'inscripcion' } };
+  if (isSquaiOne) return { label: ui.navigation.oneCta, target: { href: '#inscripcion', 'data-scroll-to': 'inscripcion', 'data-cta-origin': 'header' } };
   return {
     label: ui.navigation.program,
     target: { href: '/#servicios', 'data-scroll-to': 'servicios' },

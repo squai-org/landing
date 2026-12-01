@@ -39,7 +39,7 @@ const { ui } = await getSiteContent();
       <p class="one-lead one-facts-lead">{facts.lead}</p>
     </div>
     <div class="one-facts-actions">
-      <Button variant="dark" arrow href={`#${service.cta.target}`} data-scroll-to={service.cta.target}>{service.cta.label}</Button>
+      <Button variant="dark" arrow href={`#${service.cta.target}`} data-scroll-to={service.cta.target} data-cta-origin="datos-clave">{service.cta.label}</Button>
     </div>
   </div>
 
@@ -98,6 +98,7 @@ const { ui } = await getSiteContent();
                     class="session-slide-link"
                     href={`#${service.cta.target}`}
                     data-scroll-to={service.cta.target}
+                    data-cta-origin="datos-clave"
                     aria-label={`${service.cta.label}: ${card.title}`}
                   />
 

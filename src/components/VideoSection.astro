@@ -31,7 +31,7 @@ const peeps = ['/illustrations/peeps/peep-standing-14.svg', '/illustrations/peep
       {
         video.cta && (
           <div class="video-cta">
-            <Button variant="dark" arrow href={`#${video.cta.target}`} data-scroll-to={video.cta.target}>{video.cta.label}</Button>
+            <Button variant="dark" arrow href={`#${video.cta.target}`} data-scroll-to={video.cta.target} data-cta-origin="presentacion">{video.cta.label}</Button>
           </div>
         )
       }
