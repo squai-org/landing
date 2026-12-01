@@ -74,6 +74,10 @@ quién llegue primero. `GET /api/checkout/status` responde
 `{ ok, order: { status, programCode, amount, currency, fullName } }`, o 404
 `order_not_found`.
 
+### Firma del webhook en TEST
+
+Bold firma el webhook con HMAC-SHA256 sobre el cuerpo en base64. En el ambiente de pruebas usa una llave secreta vacía en lugar de la llave secreta real (https://www.developers.bold.co/webhook). Por eso los Previews llevan la variable `BOLD_SANDBOX_WEBHOOK = "true"` en `previews.vars` de `wrangler.jsonc`: con ella el Worker valida la firma con la llave vacía y rechaza la firmada con la real. Producción no la tiene y exige `BOLD_SECRET_KEY`. Un test (`test/build/wrangler-config.test.ts`) falla si la variable aparece fuera de `previews`. No se carga a mano en el dashboard de producción.
+
 ### La consulta de estado
 
 ```
@@ -337,6 +341,25 @@ de `src/config/email.ts`. Hoy son 1 (confirmación) y 4 (recuperación). Si el d
 se ajusta en el editor de Brevo, devolver el HTML al repo para que el test lo
 vigile.
 
+### Factura adjunta
+
+Con la facturación DIAN activa, la confirmación lleva la factura cuando ya está
+aceptada al salir: un ZIP con el AttachedDocument firmado (factura más
+ApplicationResponse de la DIAN) y el PDF de una página con el QR de consulta del
+CUFE. El XML no se guarda en D1: al armar el adjunto se pide a la DIAN con
+`GetXmlByDocumentKey` y `GetStatus`, y los valores del PDF salen de ese XML.
+
+La confirmación nunca espera a la factura. Si la factura todavía no está
+aceptada, la confirmación sale sin adjunto y la factura llega después en un
+segundo correo con `src/emails/invoice.html` (`INVOICE_PARAMS`). En
+`email_messages` la marca `includes_invoice` de la confirmación y la fila de tipo
+`invoice` se excluyen en una sola sentencia cada una, así que la factura sale una
+sola vez. El cron reintenta el segundo correo si Brevo o la DIAN fallaron.
+
+La plantilla del segundo correo es la 2 de Brevo (`email.templates.invoice`),
+publicada desde `src/emails/invoice.html`. Si se cambia el HTML, hay que
+volver a publicarla en Brevo.
+
 Montos: el IVA del 19 % va incluido. `base = round(total / 1.19)` e
 `IVA = total − base`, en enteros, así base + IVA siempre suma lo cobrado
 (440.000 → 369.748 + 70.252). Las órdenes sin `tax` (anteriores a 0007) van
@@ -595,7 +618,8 @@ dependencias por su cuenta antes de ejecutarlo; en el registro del build se ve
 como `Installing project dependencies: pnpm install --frozen-lockfile`.
 Repetirlo solo alarga el build.
 
-`pnpm verify` corre `pnpm typecheck`, `pnpm test` y `pnpm build`. Si un test falla, sale con
+`pnpm verify` corre `pnpm typecheck`, `pnpm test`, `pnpm build` y `pnpm test:dist`, que
+prueba el HTML generado y por eso va después del build. Si un test falla, sale con
 código distinto de cero y Workers Builds no ejecuta el deploy: producción se
 queda en la versión anterior. `pnpm deploy:ci` aplica las migraciones pendientes
 (`db:migrate:remote`) antes de `wrangler deploy`, así que

@@ -20,7 +20,7 @@ const path = canonicalPath(Astro.url.pathname);
 const pageUrl = absoluteUrl(path);
 const schemas = [
   organizationSchema(content),
-  websiteSchema(),
+  websiteSchema(content),
   webPageSchema({ url: pageUrl, title, description }),
   breadcrumbSchema([
     { name: 'Inicio', path: '/' },
@@ -33,7 +33,7 @@ const schemas = [
   <div class="legal-page-frame">
     <Header />
 
-    <main id="contenido" class="content-shell legal-content">
+    <main id="contenido" class="content-shell legal-content" data-header-tone="light">
       <h1 class="h2-title legal-title">
         {pageTitle}
       </h1>
@@ -49,7 +49,7 @@ const schemas = [
 </Layout>
 
 <style>
-  .legal-page-frame { padding-bottom: 40px; background: var(--canvas); }
+  .legal-page-frame { background: var(--canvas); }
   .legal-content { max-width: 880px; margin: 150px auto 0; padding: 0 32px 80px; }
   .legal-title { margin: 0; color: var(--ink); font-family: var(--font-display); font-size: var(--t-h2); font-weight: 700; letter-spacing: -.05em; line-height: 1; }
   .legal-updated { margin: 10px 0 40px; color: var(--ink-muted); font-size: 17px; }

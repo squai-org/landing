@@ -25,6 +25,10 @@ const TURNSTILE = 'https://challenges.cloudflare.com';
  * https://developers.bold.co/pagos-en-linea/boton-de-pagos/integracion-manual/integracion-manual
  */
 const BOLD = 'https://checkout.bold.co';
+const UMAMI_SCRIPT = 'https://cloud.umami.is';
+const UMAMI_GATEWAY = 'https://gateway.umami.is';
+const CLARITY = 'https://*.clarity.ms https://c.bing.com';
+const YOUTUBE_NOCOOKIE = 'https://www.youtube-nocookie.com';
 /**
  * La libreria de Bold inyecta el CSS de su modal en un <style> dentro del
  * shadow DOM de <bold-embedded-checkout>. Sin este hash, `style-src` lo
@@ -110,18 +114,18 @@ export default function cspHeaders(options = {}) {
           // https://www.w3.org/TR/CSP2/
           "frame-ancestors 'none'",
           "object-src 'none'",
-          "img-src 'self' data:",
+          `img-src 'self' data: ${CLARITY}`,
           "font-src 'self'",
-          `script-src 'self' ${[...scriptHashes].join(' ')} ${TURNSTILE} ${BOLD}`,
+          `script-src 'self' ${[...scriptHashes].join(' ')} ${TURNSTILE} ${BOLD} ${UMAMI_SCRIPT} ${CLARITY}`,
           `style-src 'self'${styleHashes.size ? ' ' + [...styleHashes].join(' ') : ''}`,
           // Los atributos style="" del HTML (el color del verbo del hero, los
           // botones sociales del footer) los gobierna style-src-attr. Sin esto
           // se bloquean, y no se pueden cubrir con hash porque no son elementos.
           "style-src-attr 'unsafe-inline'",
-          `connect-src 'self' ${TURNSTILE} ${BOLD}`,
+          `connect-src 'self' ${TURNSTILE} ${BOLD} ${UMAMI_GATEWAY} ${CLARITY}`,
           // Turnstile se renderiza dentro de un iframe de su propio origen.
           // https://developers.cloudflare.com/turnstile/
-          `frame-src ${TURNSTILE} ${BOLD}`,
+          `frame-src ${TURNSTILE} ${BOLD} ${YOUTUBE_NOCOOKIE}`,
           'upgrade-insecure-requests',
         ];
 

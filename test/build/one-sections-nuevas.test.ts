@@ -1,0 +1,123 @@
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { serviceSchema } from '../../src/content/schema';
+
+const root = path.join(import.meta.dirname, '../..');
+const read = async (file: string) => (await readFile(path.join(root, file), 'utf8')).replace(/\r\n/g, '\n');
+const loadOne = async () => JSON.parse(await read('src/content/services/squai-one.json')) as Record<string, unknown>;
+
+const formOf = async (node: string) => {
+  const pages = await read('.pages.yml');
+  const start = pages.indexOf(`- name: ${node}`);
+  expect(start).toBeGreaterThan(-1);
+  const end = pages.indexOf('\n      - name:', start + 10);
+  return end === -1 ? pages.slice(start) : pages.slice(start, end);
+};
+
+describe('Que vas a lograr', () => {
+  it('es opcional: los servicios sin la seccion siguen validando', async () => {
+    const { outcomes: _outcomes, ...rest } = await loadOne();
+    expect(serviceSchema.safeParse(rest).success).toBe(true);
+  });
+
+  it('exige al menos una etiqueta', async () => {
+    const outcomes = { title: 'T', lead: 'L', pills: [] };
+    expect(serviceSchema.safeParse({ ...(await loadOne()), outcomes }).success).toBe(false);
+  });
+
+  it('el CMS edita los mismos campos', async () => {
+    const form = await formOf('one-logros');
+    for (const field of ['outcomes', 'title', 'lead', 'pills']) expect(form).toContain(`- name: ${field}`);
+  });
+});
+
+describe('Franja de datos', () => {
+  it('un item sin texto ni cohorte se rechaza', async () => {
+    const marquee = { lineA: [{ text: '', cohort: '' }], lineB: ['x'] };
+    expect(serviceSchema.safeParse({ ...(await loadOne()), marquee }).success).toBe(false);
+  });
+
+  it('el CMS edita los mismos campos', async () => {
+    const form = await formOf('one-franja');
+    for (const field of ['marquee', 'title', 'lineA', 'lineB', 'text', 'cohort']) expect(form).toContain(`- name: ${field}`);
+  });
+});
+
+describe('Mentores: sello, cita, rol y bio', () => {
+  it('sello, cita, rol y bio son opcionales', async () => {
+    expect(serviceSchema.safeParse({ ...(await loadOne()), team: { title: 'T', closing: 'C' } }).success).toBe(true);
+  });
+
+  it('el CMS edita los mismos campos', async () => {
+    const form = await formOf('one-equipo');
+    for (const field of ['mentors', 'badge', 'quote', 'role', 'bio']) expect(form).toContain(`- name: ${field}`);
+  });
+});
+
+describe('Que vas a lograr: componente', () => {
+  it('se identifica y se etiqueta con su titulo', async () => {
+    const source = await read('src/components/OneOutcomes.astro');
+    expect(source).toContain('id={ONE_OUTCOMES_ID}');
+    expect(source).toContain('aria-labelledby="one-outcomes-title"');
+    expect(source).toContain('id="one-outcomes-title"');
+  });
+
+  it('el escenario conserva la proporcion del diseno', async () => {
+    const source = await read('src/components/OneOutcomes.astro');
+    expect(source).toContain('aspect-ratio: 1840 / 1080');
+    expect(source).toContain('aspect-ratio: 834 / 720');
+    expect(source).toContain('aspect-ratio: 402 / 860');
+  });
+
+  it('entra con el resorte del motor y retardo de 72 ms', async () => {
+    const source = await read('src/components/OneOutcomes.astro');
+    expect(source).toContain('springs.outcomeLabel');
+    expect(source).toContain('* 0.072');
+  });
+
+  it('el texto de la etiqueta usa --fs-h2 como la regla sin capa del diseno y no redefine tokens', async () => {
+    const source = await read('src/components/OneOutcomes.astro');
+    const text = source.slice(source.indexOf('.outcome-text {'), source.indexOf('}', source.indexOf('.outcome-text {')));
+    expect(text).toContain('font-size: var(--fs-h2)');
+    expect(source).not.toMatch(/--(fs-label|label-r|label-px|label-py):/);
+  });
+
+  it('respeta el movimiento reducido y solo empuja con puntero fino', async () => {
+    const source = await read('src/components/OneOutcomes.astro');
+    expect(source).toContain('prefersReducedMotion');
+    expect(source).toContain('(hover: hover) and (pointer: fine)');
+  });
+});
+
+describe('Franja de datos: componente', () => {
+  it('inclina las cintas -1.8 y 1.4 grados con 26 y 30 segundos', async () => {
+    const source = await read('src/components/OneMarquee.astro');
+    expect(source).toMatch(/tilt=\{-1\.8\}/);
+    expect(source).toMatch(/tilt=\{1\.4\}/);
+    expect(source).toMatch(/duration=\{26\}/);
+    expect(source).toMatch(/duration=\{30\}/);
+    expect(source).toContain('reverse');
+  });
+
+  it('reutiliza el Marquee comun en lugar de duplicarlo', async () => {
+    expect(await read('src/components/OneMarquee.astro')).toContain("import Marquee from './Marquee.astro'");
+  });
+
+  it('la seccion lleva nombre accesible', async () => {
+    expect(await read('src/components/OneMarquee.astro')).toContain('aria-labelledby=');
+  });
+});
+
+describe('Mentores: componente', () => {
+  it('el sello va girado 6 grados', async () => {
+    const source = await read('src/components/OneTeam.astro');
+    expect(source).toContain('class="mentor-stamp"');
+    expect(source).toMatch(/\.mentor-stamp \{[^}]*rotate: 6deg/);
+  });
+
+  it('la cita lleva comillas tipograficas', async () => {
+    const source = await read('src/components/OneTeam.astro');
+    expect(source).toContain('“');
+  });
+});

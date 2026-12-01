@@ -41,11 +41,39 @@ describe('Content-Security-Policy construida en el build', () => {
     expect(directive(headers, 'frame-src')).toContain('https://checkout.bold.co');
   });
 
+  it('permite los hosts documentados de Umami y Clarity', async () => {
+    const headers = await runIntegration('<html><body><p>hola</p></body></html>');
+
+    expect(directive(headers, 'script-src')).toContain('https://cloud.umami.is');
+    expect(directive(headers, 'connect-src')).toContain('https://gateway.umami.is');
+    for (const name of ['script-src', 'connect-src', 'img-src']) {
+      expect(directive(headers, name)).toContain('https://*.clarity.ms');
+      expect(directive(headers, name)).toContain('https://c.bing.com');
+    }
+  });
+
+  it('no abre frames a los proveedores de analitica', async () => {
+    const headers = await runIntegration('<html><body><p>hola</p></body></html>');
+
+    expect(directive(headers, 'frame-src')).not.toMatch(/umami|clarity|bing/);
+  });
+
   it('mantiene permitido Turnstile', async () => {
     const headers = await runIntegration('<html><body><p>hola</p></body></html>');
 
     expect(directive(headers, 'script-src')).toContain('https://challenges.cloudflare.com');
     expect(directive(headers, 'frame-src')).toContain('https://challenges.cloudflare.com');
+  });
+
+  it('permite marcos solo de YouTube en privacidad mejorada, sin abrir otras directivas', async () => {
+    const headers = await runIntegration('<html><body><p>hola</p></body></html>');
+
+    expect(directive(headers, 'frame-src').split(' ')).toContain('https://www.youtube-nocookie.com');
+    for (const name of ['default-src', 'script-src', 'img-src', 'connect-src', 'style-src', 'font-src']) {
+      expect(directive(headers, name)).not.toMatch(/youtube/);
+    }
+    expect(directive(headers, 'img-src')).toContain("'self' data:");
+    expect(headers).not.toContain('youtube.com');
   });
 
   it('sigue poniendo el hash de los scripts en linea que emite Astro', async () => {

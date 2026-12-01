@@ -54,11 +54,53 @@
         "servicesSubmenu": "Mostrar submenú de servicios",
         "program": "Empieza aquí",
         "contactCta": "Agenda tu llamada",
-        "oneCta": "Inscribirme"
+        "oneCta": "Inscribirme",
+        "oneHome": "Ir al inicio de Squai One",
+        "menuLabel": "Menú",
+        "closeLabel": "Cerrar"
+      },
+      "whatsapp": {
+        "label": "Escríbenos por WhatsApp (se abre en una pestaña nueva)",
+        "message": "Hola Squai, quiero resolver una duda sobre el programa.",
+        "panel": {
+          "dialogLabel": "Asistencia rápida por WhatsApp",
+          "title": "Chatea con Squai",
+          "subtitle": "Te respondemos directo, sin bots eternos.",
+          "close": "Cerrar ventana de WhatsApp",
+          "topics": [
+            {
+              "label": "Dudas sobre las 8 sesiones del programa",
+              "message": "Hola Squai, quiero resolver una duda sobre las sesiones de Fundamentos de IA para el Trabajo."
+            },
+            {
+              "label": "Medios de pago disponibles",
+              "message": "Hola Squai, quiero consultar los medios de pago en línea para inscribirme."
+            },
+            {
+              "label": "Inscribir a varias personas de mi equipo",
+              "message": "Hola Squai, me interesa inscribir a varias personas de mi equipo en el programa."
+            }
+          ]
+        }
+      },
+      "scrollTop": {
+        "label": "Volver arriba"
+      },
+      "carousel": {
+        "roleDescription": "carrusel"
+      },
+      "cohort": {
+        "from": "Desde el {start}",
+        "range": "Del {start} al {end}"
       },
       "skip": "Saltar al contenido",
+      "motion": {
+        "pause": "Pausar animaciones",
+        "resume": "Reanudar animaciones"
+      },
       "footer": {
-        "copyright": "© 2026 Squai · Todos los derechos reservados"
+        "copyright": "© 2026 Squai · Todos los derechos reservados",
+        "whatsapp": "Escribirle al equipo Squai"
       },
       "follow": {
         "title": "Síguenos"
@@ -89,7 +131,7 @@
         "organization": "Organización",
         "role": "Tu rol",
         "countryCode": "Indicativo",
-        "phone": "Número de teléfono",
+        "phone": "Teléfono o WhatsApp",
         "whatsapp": "WhatsApp",
         "teamSize": "Personas que se formarían",
         "referralSourceProgram": "¿Cómo descubriste este programa?",
@@ -102,13 +144,36 @@
         "privacyConsentPrefix": "He leído y acepto la ",
         "privacyConsentLink": "Política de Privacidad",
         "privacyConsentSuffix": " de Squai.",
+        "placeholders": {
+          "fullName": "Ej. Camilo Gómez",
+          "email": "camilo@correo.com",
+          "phone": "300 000 0000"
+        },
         "referralSources": [
-          { "value": "instagram", "label": "Instagram" },
-          { "value": "linkedin", "label": "LinkedIn" },
-          { "value": "tiktok", "label": "Tiktok" },
-          { "value": "youtube", "label": "Youtube" },
-          { "value": "google", "label": "Google" },
-          { "value": "otras", "label": "Otras" }
+          {
+            "value": "instagram",
+            "label": "Instagram"
+          },
+          {
+            "value": "linkedin",
+            "label": "LinkedIn"
+          },
+          {
+            "value": "tiktok",
+            "label": "Tiktok"
+          },
+          {
+            "value": "youtube",
+            "label": "Youtube"
+          },
+          {
+            "value": "google",
+            "label": "Google"
+          },
+          {
+            "value": "otras",
+            "label": "Otras"
+          }
         ],
         "teamSizes": [
           {
@@ -143,20 +208,28 @@
         "turnstileError": "No pudimos completar la verificación de seguridad. Revisa tu conexión e inténtalo de nuevo.",
         "turnstileUnsupported": "Este navegador no permite completar la verificación de seguridad. Actualízalo o prueba con otro navegador."
       },
-      "program": {
-        "duration": "Duración",
-        "schedule": "Modalidad",
-        "modality": "Resultado"
-      },
       "checkout": {
-        "title": "Inscríbete a nuestro programa para aprender IA",
-        "copy": [
-          "Paga en línea y tu cupo queda reservado en el mismo momento. Te llega la confirmación al correo con los datos del programa.",
-          "Los cupos son limitados. Creemos que en una clase con muchas personas te conviertes en un avatar silenciado y las preguntas se pierden en el chat.",
-          "Es un pago único por todo el programa. No hay cobros automáticos después."
+        "title": "Aprende IA sin sentirte perdido",
+        "includesTitle": "Qué incluye",
+        "includesItems": [
+          "8 sesiones en vivo de 2 horas y media",
+          "Grabaciones de cada sesión",
+          "Comunidad de WhatsApp",
+          "Guías y recursos de apoyo",
+          "Certificado al terminar",
+          "Acompañamiento en tu proyecto personal"
         ],
+        "datesTitle": "Fechas",
+        "datesItems": [
+          "Inscripciones hasta el 22 de enero de 2027",
+          "Del 26 de enero al 18 de febrero de 2027",
+          "Sesiones los martes y jueves, de 6:30 a 9:00 p. m. (hora de Colombia)"
+        ],
+        "seatsLabel": "Cupos:",
+        "seatsText": "Grupo de máximo 30 personas.",
         "formTitle": "Fundamentos de Inteligencia Artificial Generativa.",
-        "formSubtitle": "Inscripciones abiertas. Pagas con tarjeta, PSE o Nequi.",
+        "secureNote": "Pago seguro con tarjeta, PSE, Nequi o Bre-B. Confirmación por correo",
+        "cessionNote": "Puedes ceder tu cupo. Si por fuerza mayor no puedes empezar, te devolvemos el dinero.",
         "thanks": {
           "checking": "Estamos confirmando tu pago con Bold…",
           "approvedTitle": "¡Listo! Tu cupo quedó reservado",
@@ -173,11 +246,10 @@
           "enrolledBody": "Este correo ya tiene un pago aprobado en el programa, así que no te cobramos de nuevo. Revisa tu correo: ahí están los datos del programa. Si no los encuentras, escríbenos a team@squai.io."
         },
         "investment": {
-          "eyebrow": "INVERSIÓN",
-          "copy": [
-            "Un solo pago por las cuatro semanas del programa.",
-            "Cuesta menos que seguir perdiendo horas intentando entender la IA por tu cuenta."
-          ]
+          "referenceLabel": "Precio de referencia",
+          "vatIncluded": "IVA incluido",
+          "discountLabel": "{percent}% de descuento",
+          "deadlineLabel": "hasta el {date}."
         },
         "button": {
           "paying": "Completa el pago en la ventana de Bold",
@@ -187,6 +259,20 @@
           "label": "Moneda de pago",
           "cop": "Pesos colombianos (COP)",
           "usd": "Dólares (USD)"
+        },
+        "billing": {
+          "toggle": "Quiero factura a mi nombre o de mi empresa",
+          "documentType": "Tipo de documento",
+          "documentNumber": "Número de documento",
+          "companyName": "Razón social",
+          "documentTypes": [
+            { "value": "cc", "label": "Cédula de ciudadanía" },
+            { "value": "ce", "label": "Cédula de extranjería" },
+            { "value": "nit", "label": "NIT" },
+            { "value": "passport", "label": "Pasaporte" },
+            { "value": "foreign_id", "label": "Documento de identificación extranjero" },
+            { "value": "foreign_nit", "label": "NIT de otro país" }
+          ]
         },
         "status": {
           "upcomingTitle": "Próximamente",
@@ -223,8 +309,7 @@
         }
       },
       "services": {
-        "payback": "Qué te llevas",
-        "capabilitiesFallback": "Nuestro programa"
+        "payback": "Qué te llevas"
       },
       "updated": "Última actualización:"
     },
@@ -245,7 +330,7 @@
       "faq": "Preguntas frecuentes",
       "brand": "Squai",
       "call": "Solicitar una llamada",
-      "reserve": "Reservar mi cupo para aprender IA",
+      "reserve": "Inscribirme al programa",
       "challenge": "Nuestro desafío",
       "capabilities": "Nuestro programa",
       "terms": "Términos de Servicio",
@@ -304,15 +389,15 @@
         "img": "/images/team1.webp",
         "name": "Laura Villada",
         "role": "Estratega de Adopción de IA & Co-fundadora",
-        "linkedin": "https://www.linkedin.com/in/laura-villadaa/",
-        "d": "Laura diseña la estructura de nuestros programas para que el aprendizaje sea fácil, entretenido y sostenible."
+        "founder": true,
+        "d": "Magíster en ingeniería, con 5 años como docente y directora de operaciones en una empresa de tecnología de EE. UU. Laura diseña la estructura de nuestros programas para que el aprendizaje sea fácil, entretenido y sostenible."
       },
       {
         "img": "/images/team2.webp",
         "name": "Sebastián Rico",
         "role": "Ingeniero de IA & Co-fundador",
-        "linkedin": "https://www.linkedin.com/in/josesebastianricoleyton/",
-        "d": "Sebas arma el núcleo técnico de los programas, dejando fuera todo el humo y promesas falsas que abundan en internet."
+        "founder": true,
+        "d": "Más de 8 años en tecnología y líder de equipos. Sebas arma el núcleo técnico de los programas, dejando fuera todo el humo y promesas falsas que abundan en internet."
       },
       {
         "img": "/images/team3.webp",
@@ -390,13 +475,75 @@
       "imageAlt": "Squai: capacitación y formación en inteligencia artificial",
       "serviceTitle": "{service} — Squai",
       "title": "Capacitación y formación en inteligencia artificial | Squai",
-      "description": "Capacitación en inteligencia artificial para personas, empresas e instituciones educativas. Programas prácticos, en vivo y sin necesidad de perfil técnico."
+      "description": "Capacitación en inteligencia artificial para personas, empresas e instituciones educativas. Programas prácticos, en vivo y sin necesidad de perfil técnico.",
+      "websiteDescription": "Capacitación y formación en inteligencia artificial para personas, empresas e instituciones educativas.",
+      "areaServed": "Latinoamérica",
+      "knowsAbout": [
+        "Inteligencia artificial generativa",
+        "Entrenamiento en inteligencia artificial",
+        "Formación en inteligencia artificial",
+        "Adopción de inteligencia artificial",
+        "Capacitación en inteligencia artificial",
+        "Uso seguro y ético de inteligencia artificial"
+      ],
+      "servicesListName": "Servicios de Squai",
+      "course": {
+        "credential": "Certificado digital de finalización",
+        "mode": "Online, en vivo",
+        "teaches": [
+          "Fundamentos de inteligencia artificial generativa",
+          "Uso práctico de herramientas de inteligencia artificial",
+          "Evaluación y mejora de respuestas generadas por IA",
+          "Uso seguro y responsable de la inteligencia artificial"
+        ],
+        "workload": {
+          "summary": "{sessions} de {length}, {perWeek} por semana durante {weeks}",
+          "session": {
+            "one": "sesión",
+            "many": "sesiones"
+          },
+          "week": {
+            "one": "semana",
+            "many": "semanas"
+          },
+          "hour": {
+            "one": "hora",
+            "many": "horas"
+          },
+          "minute": {
+            "one": "minuto",
+            "many": "minutos"
+          },
+          "halfHour": "{hours} y media",
+          "hoursAndMinutes": "{hours} y {minutes}"
+        }
+      }
+    },
+    "llms": {
+      "language": "Squai trabaja en español.",
+      "goalsTitle": "Qué ayuda a lograr Squai",
+      "goals": [
+        "Aprender inteligencia artificial con práctica y sin tecnicismos.",
+        "Capacitar equipos para integrar IA en tareas y procesos reales.",
+        "Adoptar la inteligencia artificial con criterios de seguridad, ética y revisión humana.",
+        "Integrar inteligencia artificial en instituciones educativas para usar IA.",
+        "Formar docentes, estudiantes e instituciones educativas para usar IA."
+      ],
+      "servicesTitle": "Servicios",
+      "programTitle": "Programa actual",
+      "programNote": "Si las inscripciones están abiertas, el precio y el pago están en [la página del programa]({url}).",
+      "pagesTitle": "Páginas",
+      "homeLabel": "Inicio",
+      "homeNote": "qué hace Squai, servicios, equipo y preguntas frecuentes.",
+      "faqTitle": "Preguntas frecuentes",
+      "contactTitle": "Contacto",
+      "emailLabel": "Correo"
     },
     "company": {
       "legalName": "Squai S.A.S.",
       "nit": "902.071.792",
       "address": "[DIRECCION PENDIENTE]",
-      "phone": "[TELEFONO PENDIENTE]",
+      "phone": "+57 318 250 8742",
       "contact": "team@squai.io"
     },
     "legal": {
@@ -581,13 +728,130 @@
                 ]
               }
             ]
+          },
+          {
+            "title": "12. Programas de Squai One",
+            "blocks": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "text": "Este apartado aplica a quienes se inscriben en un programa de Squai One, como \"Fundamentos de Inteligencia Artificial Generativa\". Complementa el resto de estos términos. Las fechas, el horario, el cupo, las fechas de inscripción y el Precio de cada cohorte son los que publicamos en la página del programa; ahí los encuentras siempre actualizados."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "text": "Modalidad y grupo. El programa es virtual y en vivo, en grupos reducidos para que cada persona reciba atención. El número de cupos y el calendario de cada cohorte están en la página del programa."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "text": "Inscripción y pago. El Precio incluye el IVA y los demás impuestos: pagas lo que ves. Te cobramos el Precio vigente en el momento en que envías el formulario de inscripción, y ese es el monto que confirmas al pagar. Los medios de pago disponibles aparecen en la ventana de pago. Tu cupo queda confirmado cuando se aprueba el pago; mientras el pago no esté aprobado, no hay inscripción."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "text": "Qué incluye. Tu inscripción cubre:"
+                  }
+                ]
+              },
+              {
+                "type": "list",
+                "items": [
+                  "Las sesiones en vivo del programa.",
+                  "El acceso a las grabaciones.",
+                  "El grupo de WhatsApp de la cohorte.",
+                  "Las guías y el material de trabajo.",
+                  "El certificado, si cumples el requisito de asistencia.",
+                  "El acompañamiento del equipo durante el programa."
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "text": "Qué necesitas de tu parte. Cada persona se conecta con un computador, una conexión a internet estable y una cuenta gratuita en las herramientas que usaremos. Te enviamos por correo el enlace de acceso una semana antes de empezar. Cada herramienta de inteligencia artificial tiene sus propios términos, límites y cambios, que Squai no controla; es tu responsabilidad revisarlos y cumplirlos."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "text": "Grabaciones. Grabamos las sesiones y puedes verlas hasta un mes después de la última sesión del programa. Su uso es personal, conforme a la sección de propiedad del material."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "text": "Certificado y asistencia. Recibes el certificado si asistes al menos al 80 % de las sesiones. Una inasistencia que nos avises con anticipación y justifiques no se cuenta en contra de ese porcentaje."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "text": "Cesión del cupo. Puedes ceder tu cupo a otra persona escribiéndonos a "
+                  },
+                  {
+                    "text": "team@squai.io",
+                    "href": "mailto:team@squai.io"
+                  },
+                  {
+                    "text": ". La cesión queda confirmada cuando te respondamos y recibamos los datos de la nueva persona."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "text": "Fuerza mayor del participante. Si un accidente o una enfermedad te impide participar, antes o durante el programa, escríbenos a "
+                  },
+                  {
+                    "text": "team@squai.io",
+                    "href": "mailto:team@squai.io"
+                  },
+                  {
+                    "text": " con el soporte correspondiente. Estudiaremos tu caso y te informaremos si procede la devolución del valor pagado y en qué términos. Las cancelaciones por parte de Squai se rigen por la sección de cancelaciones."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "text": "Tus datos. Tratamos tus datos personales según nuestra "
+                  },
+                  {
+                    "text": "Política de Privacidad",
+                    "href": "/politica-de-privacidad"
+                  },
+                  {
+                    "text": "."
+                  }
+                ]
+              }
+            ]
           }
         ]
       },
       "privacy": {
         "title": "Política de Privacidad | Squai",
         "description": "Cómo Squai recopila, usa y protege los datos personales de quienes se registran o se ponen en contacto a través de esta página.",
-        "updated": "14 de septiembre de 2026",
+        "updated": "30 de noviembre de 2026",
         "sections": [
           {
             "title": "Quiénes somos",
@@ -693,14 +957,82 @@
                 "type": "paragraph",
                 "content": [
                   {
-                    "text": "Compartimos tus datos únicamente con plataformas que nos ayudan a prestar el servicio (servicios de correo electrónico, salas de videoconferencia y procesadores de pago). Estas plataformas tienen prohibido usar tu información para sus propios fines."
+                    "text": "Compartimos tus datos únicamente con plataformas que nos ayudan a prestar el servicio. Estas plataformas tienen prohibido usar tu información para sus propios fines. Son:"
+                  }
+                ]
+              },
+              {
+                "type": "list",
+                "items": [
+                  "Servicios de correo electrónico y salas de videoconferencia.",
+                  "Procesadores de pago.",
+                  "Umami, para contar las visitas de forma agregada.",
+                  "Microsoft Clarity, para ver cómo se usa la página."
+                ]
+              }
+            ]
+          },
+          {
+            "title": "7. Cookies y analítica",
+            "blocks": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "text": "En las páginas de Squai One y de confirmación de pago medimos cómo se usa el sitio para mejorarlo. No usamos cookies ni mostramos banner de cookies."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "text": "Qué recogemos:"
+                  }
+                ]
+              },
+              {
+                "type": "list",
+                "items": [
+                  "Datos de navegación agregados: qué páginas se visitan, desde qué enlace o campaña llegas, y qué dispositivo, navegador y país usas.",
+                  "Grabaciones y mapas de calor de cómo se interactúa con la página: movimientos del cursor, clics y desplazamiento."
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "text": "Para qué lo usamos: entender qué partes de la página funcionan y cuáles confunden, y mejorarla. No usamos estos datos para publicidad ni para identificarte."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "text": "Con qué proveedores: Umami y Microsoft Clarity, que tratan estos datos por cuenta de Squai y solo se cargan en esas dos páginas."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "text": "Tratamos estos datos conforme a la Ley 1581 de 2012 y al Decreto 1377 de 2013. Como titular tienes derecho a conocer, actualizar, rectificar y suprimir tus datos, y a revocar tu autorización, escribiéndonos a "
+                  },
+                  {
+                    "text": "team@squai.io",
+                    "href": "mailto:team@squai.io"
+                  },
+                  {
+                    "text": "."
                   }
                 ]
               }
             ]
           },
           {
-            "title": "7. Tus derechos como usuario",
+            "title": "8. Tus derechos como usuario",
             "blocks": [
               {
                 "type": "paragraph",
@@ -720,7 +1052,7 @@
             ]
           },
           {
-            "title": "8. Seguridad",
+            "title": "9. Seguridad",
             "blocks": [
               {
                 "type": "paragraph",
@@ -733,7 +1065,7 @@
             ]
           },
           {
-            "title": "9. Modificaciones",
+            "title": "10. Modificaciones",
             "blocks": [
               {
                 "type": "paragraph",
@@ -746,7 +1078,7 @@
             ]
           },
           {
-            "title": "10. Contacto directo",
+            "title": "11. Contacto directo",
             "blocks": [
               {
                 "type": "paragraph",
@@ -777,6 +1109,10 @@
     },
     "tagline": "Aprende IA. Potencia tus habilidades.",
     "socials": [
+      {
+        "name": "Instagram",
+        "href": "https://www.instagram.com/heysquai/"
+      },
       {
         "name": "LinkedIn",
         "href": "https://www.linkedin.com/company/heysquai"

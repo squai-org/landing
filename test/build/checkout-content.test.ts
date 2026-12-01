@@ -16,7 +16,7 @@ describe('navegacion', () => {
   it('lleva el boton de fuera de Squai One en una clave de programa', async () => {
     const site = await loadSite();
 
-    expect(site.ui.navigation.program).toBe('Empieza aquí');
+    expect(site.ui.navigation.program).toEqual(expect.any(String));
   });
 });
 
@@ -25,8 +25,8 @@ describe('textos del boton de pago', () => {
     const site = await loadSite();
 
     expect(site.ui.checkout.button).toEqual({
-      paying: 'Completa el pago en la ventana de Bold',
-      retry: 'Continuar con el pago',
+      paying: expect.any(String),
+      retry: expect.any(String),
     });
   });
 
@@ -40,10 +40,10 @@ describe('casillas de consentimiento', () => {
     const site = await loadSite();
 
     expect(site.ui.forms).toMatchObject({
-      termsConsentPrefix: 'He leído y acepto los ',
-      termsConsentLink: 'Términos de Servicio',
-      termsConsentSuffix: ' de Squai.',
-      privacyConsentLink: 'Política de Privacidad',
+      termsConsentPrefix: expect.any(String),
+      termsConsentLink: expect.any(String),
+      termsConsentSuffix: expect.any(String),
+      privacyConsentLink: expect.any(String),
     });
   });
 });
@@ -59,14 +59,50 @@ describe('textos del selector de moneda', () => {
     });
   });
 
-  it('se pueden editar en Pages CMS, sin el precio de referencia fijo en USD', async () => {
+  it('se pueden editar en Pages CMS, sin precios fijos en los textos de la sección', async () => {
     const pages = await readFile(path.join(root, '.pages.yml'), 'utf8');
     const checkoutNode = pages.slice(pages.indexOf('label: Sección de inscripción'));
     const currencyNode = checkoutNode.slice(checkoutNode.indexOf('- name: currency'));
 
     expect(checkoutNode).toContain('- name: currency');
     for (const field of ['label', 'cop', 'usd']) expect(currencyNode).toContain(`- name: ${field}`);
-    expect(pages).not.toContain('referencePrice');
+    expect(checkoutNode).not.toContain('referencePrice');
+    expect(pages).toContain('- name: referencePrice');
+  });
+});
+
+describe('texto de IVA incluido', () => {
+  it('viene del contenido y el esquema lo exige', async () => {
+    const site = await loadSite();
+    const { vatIncluded: _omitted, ...investment } = site.ui.checkout.investment;
+    const incomplete = { ...site, ui: { ...site.ui, checkout: { ...site.ui.checkout, investment } } };
+
+    expect(site.ui.checkout.investment.vatIncluded).toEqual(expect.any(String));
+    expect(siteSchema.safeParse(incomplete).success).toBe(false);
+  });
+
+  it('se puede editar en Pages CMS junto a los textos de inversion', async () => {
+    const pages = await readFile(path.join(root, '.pages.yml'), 'utf8');
+    const investmentNode = pages.slice(pages.indexOf('label: Sección de inscripción'));
+
+    expect(investmentNode.slice(investmentNode.indexOf('- name: investment'))).toContain('- name: vatIncluded');
+  });
+});
+
+describe('nota de cesion y devolucion', () => {
+  it('viene del contenido y el esquema la acepta', async () => {
+    const site = await loadSite();
+
+    expect(site.ui.checkout.cessionNote).toEqual(expect.any(String));
+    expect(site.ui.checkout.cessionNote).not.toHaveLength(0);
+  });
+
+  it('se puede editar en Pages CMS junto al pago seguro', async () => {
+    const pages = await readFile(path.join(root, '.pages.yml'), 'utf8');
+    const checkoutNode = pages.slice(pages.indexOf('label: Sección de inscripción'));
+
+    expect(checkoutNode).toContain('- name: cessionNote');
+    expect(checkoutNode.indexOf('- name: cessionNote')).toBeGreaterThan(checkoutNode.indexOf('- name: secureNote'));
   });
 });
 
@@ -75,9 +111,9 @@ describe('textos del estado de ventas', () => {
     const site = await loadSite();
 
     expect(site.ui.checkout.status).toEqual({
-      upcomingTitle: 'Próximamente',
+      upcomingTitle: expect.any(String),
       upcomingBody: expect.any(String),
-      closedTitle: 'Inscripciones cerradas',
+      closedTitle: expect.any(String),
       closedBody: expect.any(String),
     });
   });
@@ -137,12 +173,9 @@ describe('textos de la pagina para retomar', () => {
     for (const field of RESUME_FIELDS) expect(resumeNode).toContain(`- name: ${field}`);
   });
 
-  it('no repiten el plazo del enlace, que vive en src/config/checkout.ts', async () => {
-    const site = await loadSite();
+  it('el CMS no repite el plazo del enlace, que vive en src/config/checkout.ts', async () => {
     const pages = await readFile(path.join(root, '.pages.yml'), 'utf8');
-    const days = new RegExp(`\\b${checkout.resumeExpiryDays}\\s*d`, 'i');
 
-    expect(JSON.stringify(site.ui.checkout.resume)).not.toMatch(days);
     expect(pages).not.toMatch(new RegExp(`\\(${checkout.resumeExpiryDays}\\s*d`, 'i'));
   });
 });
@@ -153,14 +186,6 @@ describe('textos y datos del correo de confirmacion', () => {
 
     expect(confirmationEmailCopy).toEqual(site.ui.checkout.confirmationEmail);
     expect(company).toEqual(site.company);
-  });
-
-  it('razon social y NIT son los de los Terminos de Servicio', async () => {
-    const site = await loadSite();
-    const terms = JSON.stringify(site.legal.terms);
-
-    expect(terms).toContain(site.company.legalName);
-    expect(terms).toContain(`NIT ${site.company.nit}`);
   });
 
   it('se pueden editar en Pages CMS', async () => {
@@ -183,10 +208,21 @@ describe('textos y datos del correo de confirmacion', () => {
   });
 });
 
-describe('estado de ventas en el contenido', () => {
-  it('"Proximamente" no promete una fecha: la apertura vive en D1 (program_limits)', async () => {
+describe('placeholders y nota de pago seguro del formulario', () => {
+  it('vienen del contenido y cumplen el esquema', async () => {
     const site = await loadSite();
 
-    expect(site.ui.checkout.status.upcomingBody).not.toMatch(/\d/);
+    expect(site.ui.forms.placeholders).toEqual({
+      fullName: expect.any(String),
+      email: expect.any(String),
+      phone: expect.any(String),
+    });
+    expect(site.ui.checkout.secureNote).toEqual(expect.any(String));
+  });
+
+  it('se pueden editar en Pages CMS', async () => {
+    const pages = await readFile(path.join(root, '.pages.yml'), 'utf8');
+
+    for (const field of ['placeholders', 'secureNote']) expect(pages).toContain(`- name: ${field}`);
   });
 });

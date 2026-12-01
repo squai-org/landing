@@ -1,9 +1,11 @@
 ---
+import { headerToneOfCard } from '../lib/header-tone';
+import Button from './Button.astro';
 import { getSiteContent } from '../lib/content';
 const { services, labels } = await getSiteContent();
 ---
 
-<section id="servicios" class="section tint">
+<section id="servicios" class="section tint" data-header-tone="light">
   <div class="shell">
     <h2 class="display d-h1 services-title">{labels.services}</h2>
   </div>
@@ -11,7 +13,7 @@ const { services, labels } = await getSiteContent();
   <div class="bento services-grid">
     {
       services.map((s) => (
-        <div class={`bento-card service-card ${s.span} ${s.tone}`}>
+        <div class={`bento-card service-card ${s.span} ${s.tone}`} data-header-tone={headerToneOfCard(s.tone)}>
           <div class="service-card-copy">
             <span class="service-eyebrow">
               <span class="service-eyebrow-dot" style={`background:${s.accent}`}></span>
@@ -21,9 +23,7 @@ const { services, labels } = await getSiteContent();
           </div>
           <div class="service-card-footer">
             <h3 class="display d-h1">{s.name}</h3>
-            <a href={`/servicios/${s.slug}`} class="btn btn-dark discover">
-              <span class="btn-label">{s.discoverLabel}</span>
-            </a>
+            <Button variant="dark" href={`/servicios/${s.slug}`} class="discover">{s.discoverLabel}</Button>
           </div>
         </div>
       ))
@@ -84,7 +84,6 @@ const { services, labels } = await getSiteContent();
   .service-card-footer .discover {
     flex: none;
   }
-  .discover:hover { background: #26262B; transform: translateY(-1px); }
 
   @media (max-width: 900px) {
     .services-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

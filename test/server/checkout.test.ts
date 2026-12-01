@@ -101,7 +101,25 @@ describe('GET /api/checkout/program/:code', () => {
         prices: { COP: 250000, USD: 80 },
         defaultCurrency: 'COP',
         status: 'open',
+        startsOn: null,
+        endsOn: null,
+        schedule: null,
       },
+    });
+  });
+
+  it('expone las fechas y el horario de la cohorte cuando la base los tiene', async () => {
+    await env.DB.prepare(
+      `UPDATE programs SET starts_on = '2027-01-26', ends_on = '2027-02-18', schedule = 'Martes y jueves, 6:30 a 9:00 p. m.'
+       WHERE code = ?`
+    )
+      .bind(UPCOMING)
+      .run();
+
+    const res = await get(`/api/checkout/program/${UPCOMING}`);
+
+    await expect(res.json()).resolves.toMatchObject({
+      program: { startsOn: '2027-01-26', endsOn: '2027-02-18', schedule: 'Martes y jueves, 6:30 a 9:00 p. m.' },
     });
   });
 
@@ -277,6 +295,35 @@ describe('POST /api/checkout/session', () => {
       amount: 250000,
       currency: 'COP',
       tax: 'vat-19',
+    });
+  });
+
+  it('crea la orden con referral_source null cuando no viene', async () => {
+    await clearOrders();
+    const { referral_source: _omitted, ...withoutReferral } = orderPayload;
+    const res = await postSession(withoutReferral);
+
+    expect(res.status).toBe(201);
+    const row = await env.DB.prepare('SELECT referral_source FROM orders').first();
+    expect(row).toEqual({ referral_source: null });
+  });
+
+  it('trata un referral_source vacio como ausente', async () => {
+    await clearOrders();
+    const res = await postSession({ ...orderPayload, referral_source: '' });
+
+    expect(res.status).toBe(201);
+    const row = await env.DB.prepare('SELECT referral_source FROM orders').first();
+    expect(row).toEqual({ referral_source: null });
+  });
+
+  it('rechaza un referral_source fuera de la lista senalando el campo', async () => {
+    await clearOrders();
+    const res = await postSession({ ...orderPayload, referral_source: 'radio' });
+
+    expect(res.status).toBe(400);
+    await expect(res.json()).resolves.toMatchObject({
+      error: { code: 'validation_failed', fields: { referral_source: 'Selecciona cómo nos descubriste.' } },
     });
   });
 

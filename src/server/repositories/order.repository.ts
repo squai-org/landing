@@ -1,4 +1,5 @@
 import type { Currency, Tax } from '../../config/checkout';
+import type { Buyer } from '../dian';
 import { normalizeEmail } from '../lib/email';
 
 export type OrderStatus = 'pending' | 'processing' | 'approved' | 'rejected' | 'failed' | 'voided';
@@ -14,6 +15,7 @@ export interface NewOrder {
   sourcePage: string | null;
   ipCountry: string | null;
   userAgent: string | null;
+  buyer: Buyer | null;
 }
 
 export interface Order extends Omit<NewOrder, 'tax'> {
@@ -29,8 +31,8 @@ export interface Order extends Omit<NewOrder, 'tax'> {
 const INSERT_SQL = `
   INSERT INTO orders
     (order_id, customer_id, program_code, referral_source, amount, currency, tax,
-      source_page, ip_country, user_agent)
-  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      source_page, ip_country, user_agent, buyer_document_type, buyer_document_number, buyer_company_name)
+  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 `;
 
 export const insertOrder = async (db: D1Database, record: NewOrder): Promise<void> => {
@@ -46,7 +48,10 @@ export const insertOrder = async (db: D1Database, record: NewOrder): Promise<voi
       record.tax,
       record.sourcePage,
       record.ipCountry,
-      record.userAgent
+      record.userAgent,
+      record.buyer?.documentType ?? null,
+      record.buyer?.documentNumber ?? null,
+      record.buyer?.companyName ?? null
     )
     .run();
 };
@@ -56,17 +61,36 @@ const SELECT_SQL = `
          o.status, o.amount, o.currency, o.bold_transaction_id AS boldTransactionId,
          o.payment_method AS paymentMethod, o.created_at AS createdAt, o.confirmed_at AS confirmedAt,
          o.referral_source AS referralSource,
+         o.buyer_document_type AS buyerDocumentType, o.buyer_document_number AS buyerDocumentNumber,
+         o.buyer_company_name AS buyerCompanyName,
          c.full_name AS fullName, c.email
   FROM orders o
   JOIN customers c ON c.id = o.customer_id
   WHERE o.order_id = ?
 `;
 
-export const findOrderByOrderId = async (db: D1Database, orderId: string) =>
-  db.prepare(SELECT_SQL).bind(orderId).first<Pick<Order,
-    'id' | 'orderId' | 'customerId' | 'programCode' | 'status' | 'amount' | 'currency' |
-    'boldTransactionId' | 'paymentMethod' | 'createdAt' | 'confirmedAt' | 'referralSource'
-  > & { fullName: string; email: string }>();
+type OrderRow = Pick<Order,
+  'id' | 'orderId' | 'customerId' | 'programCode' | 'status' | 'amount' | 'currency' |
+  'boldTransactionId' | 'paymentMethod' | 'createdAt' | 'confirmedAt' | 'referralSource'
+> & {
+  fullName: string;
+  email: string;
+  buyerDocumentType: Buyer['documentType'] | null;
+  buyerDocumentNumber: string | null;
+  buyerCompanyName: string | null;
+};
+
+export const findOrderByOrderId = async (db: D1Database, orderId: string) => {
+  const row = await db.prepare(SELECT_SQL).bind(orderId).first<OrderRow>();
+  if (!row) return null;
+
+  const { buyerDocumentType, buyerDocumentNumber, buyerCompanyName, ...order } = row;
+  const buyer: Buyer | null =
+    buyerDocumentType && buyerDocumentNumber
+      ? { documentType: buyerDocumentType, documentNumber: buyerDocumentNumber, companyName: buyerCompanyName }
+      : null;
+  return { ...order, buyer };
+};
 
 const APPLY_SQL = `
   UPDATE orders
@@ -80,19 +104,24 @@ const APPLY_SQL = `
       END
   WHERE order_id = ?1
     AND (status <> 'approved' OR ?2 = 'voided')
+    AND NOT (status = 'voided' AND ?2 = 'voided')
 `;
+
+export type OrderTransition = 'approved' | 'voided';
 
 export const applyOrderPayment = async (
   db: D1Database,
   orderId: string,
   payment: { status: OrderStatus; transactionId?: string | null; paymentMethod?: string | null }
-): Promise<{ becameApproved: boolean }> => {
+): Promise<{ transition: OrderTransition | null }> => {
   const { meta } = await db
     .prepare(APPLY_SQL)
     .bind(orderId, payment.status, payment.transactionId ?? null, payment.paymentMethod ?? null)
     .run();
 
-  return { becameApproved: payment.status === 'approved' && meta.changes > 0 };
+  const changed = meta.changes > 0;
+  if (changed && (payment.status === 'approved' || payment.status === 'voided')) return { transition: payment.status };
+  return { transition: null };
 };
 
 const ENROLLED_SQL = `

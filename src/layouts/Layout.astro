@@ -1,8 +1,14 @@
 ---
 import '../styles/global.css';
+import '../styles/motion.css';
 import Seo from '../components/Seo.astro';
+import ScrollTopButton from '../components/ScrollTopButton.astro';
+import WhatsAppButton from '../components/WhatsAppButton.astro';
 import { getSiteContent } from '../lib/content';
-import { SITE_LANG } from '../lib/seo';
+import { SITE_LANG, canonicalPath } from '../lib/seo';
+import { analytics } from '../config/analytics';
+import { analyticsFor } from '../lib/analytics';
+import { resolveWhatsappConfig } from '../lib/whatsapp';
 
 interface Props {
   title: string;
@@ -12,16 +18,20 @@ interface Props {
   type?: 'website' | 'article';
   noindex?: boolean;
   schemas?: Record<string, unknown>[];
+  service?: string;
 }
 
-const { title, description, image, imageAlt, type, noindex, schemas } = Astro.props;
-const { ui } = await getSiteContent();
+const { title, description, image, imageAlt, type, noindex, schemas, service } = Astro.props;
+const { services, ui } = await getSiteContent();
+const activeService = service ? services.find((item) => item.slug === service) : undefined;
+const whatsapp = resolveWhatsappConfig(ui.whatsapp, activeService?.whatsapp);
 
+const analyticsSettings = analyticsFor(analytics, canonicalPath(Astro.url.pathname));
 const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
 ---
 
 <!doctype html>
-<html lang={SITE_LANG}>
+<html lang={SITE_LANG} data-service={service}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -64,31 +74,61 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
       )
     }
   </head>
-  <body data-client-copy={JSON.stringify({ navigation: ui.navigation, modal: ui.modal, feedback: ui.feedback })}>
+  <body
+    data-client-copy={JSON.stringify({ modal: ui.modal, feedback: ui.feedback })}
+    data-analytics={analyticsSettings && JSON.stringify(analyticsSettings)}
+  >
     <a class="skip-link" href="#contenido">{ui.skip}</a>
     <slot />
+    <div class="float-dock">
+      <ScrollTopButton />
+    </div>
+    <WhatsAppButton whatsapp={whatsapp} />
   </body>
 </html>
 
 <script>
   import type { ClientCopy } from '../lib/content';
+  import { initMotion } from '../lib/motion-client';
+  import { bindFloatLift } from '../lib/float-lift-client';
+  import { markSectionJump } from '../lib/header-visibility-client';
+  import { startAnalytics } from '../lib/analytics-client';
+  import { funnel } from '../lib/funnel-client';
+  import { submitDisabled } from '../lib/form-availability';
+  import type { AnalyticsSettings } from '../lib/analytics';
 
   const clientCopy: ClientCopy = JSON.parse(document.body.dataset.clientCopy!);
 
-  const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const analyticsSettings: AnalyticsSettings | undefined = document.body.dataset.analytics
+    ? JSON.parse(document.body.dataset.analytics)
+    : undefined;
+  if (analyticsSettings) startAnalytics(analyticsSettings, location.hostname, document);
+  document.addEventListener('click', (event) => {
+    const origin = (event.target as Element).closest<HTMLElement>('[data-cta-origin]')?.dataset.ctaOrigin;
+    if (origin) funnel.ctaClick(origin);
+  });
+
+  initMotion();
+  bindFloatLift();
 
   const navOffset = () => {
-    const bar = document.querySelector<HTMLElement>('.nav-bar');
-    return (bar ? bar.getBoundingClientRect().bottom : 96) + 28;
+    const bar = document.querySelector<HTMLElement>('[data-header-row]');
+    return (bar ? bar.offsetTop + bar.offsetHeight : 96) + 28;
   };
+
+  const settleSectionJump = () => requestAnimationFrame(() => requestAnimationFrame(() => markSectionJump(false)));
 
   const scrollToSection = (id: string, instant = false) => {
     const el = document.getElementById(id);
     if (!el) return;
     const topPadding = parseFloat(getComputedStyle(el).paddingTop) || 0;
     const target = el.getBoundingClientRect().top + window.scrollY + topPadding - navOffset();
-    if (prefersReducedMotion || instant) {
+    markSectionJump(true);
+    if (prefersReducedMotion() || instant) {
       window.scrollTo(0, target);
+      settleSectionJump();
       return;
     }
     const start = window.scrollY;
@@ -100,6 +140,7 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
       const p = Math.min((now - t0) / dur, 1);
       window.scrollTo(0, start + dist * ease(p));
       if (p < 1) requestAnimationFrame(step);
+      else settleSectionJump();
     };
     requestAnimationFrame(step);
   };
@@ -127,20 +168,8 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
     });
   });
 
-  const header = document.querySelector<HTMLElement>('[data-header]');
-  const hero = document.querySelector<HTMLElement>('[data-hero]');
-
-  if (header) {
-    const scrollCue = document.querySelector<HTMLElement>('[data-hero-scroll]');
-    if (hero) {
-      new IntersectionObserver(
-        ([entry]) => header.classList.toggle('over-hero', entry.isIntersecting),
-        { rootMargin: '-96px 0px 0px 0px', threshold: 0 }
-      ).observe(hero);
-    } else {
-      header.classList.remove('over-hero');
-    }
-
+  const scrollCue = document.querySelector<HTMLElement>('[data-hero-scroll]');
+  if (scrollCue) {
     let ticking = false;
     window.addEventListener(
       'scroll',
@@ -172,8 +201,7 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
       const teamMembers = Array.from(section.querySelectorAll<HTMLElement>('.team-member'));
       teamMembers.forEach((member, index) => addReveal(member, 'card', (index % 2) * 70));
 
-      const checkoutColumn = section.querySelector<HTMLElement>('.checkout-column');
-      if (checkoutColumn) addReveal(checkoutColumn, 'copy');
+      section.querySelectorAll<HTMLElement>('.checkout-column, .checkout-summary').forEach((column) => addReveal(column, 'copy'));
 
       const teamHeading = section.querySelector<HTMLElement>('.team-heading');
       if (teamHeading) {
@@ -187,7 +215,7 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
 
       Array.from(root.children).forEach((child, index) => {
         const el = child as HTMLElement;
-        if (targets.has(el) || el.querySelector('.bento-card, .team-member, .checkout-column')) return;
+        if (targets.has(el) || el.querySelector('.bento-card, .team-member, .checkout-column, .checkout-summary')) return;
 
         const isSidebar = root.classList.contains('grid-sidebar');
         const kind = isSidebar
@@ -207,8 +235,10 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
     document.querySelectorAll<HTMLElement>('.footer-grid > *').forEach((column, index) =>
       addReveal(column, 'copy', index * 60)
     );
-    const footerBottom = document.querySelector<HTMLElement>('.footer-bottom');
-    if (footerBottom) addReveal(footerBottom, 'copy', 120);
+
+    document.querySelectorAll<HTMLElement>('[data-reveal]').forEach((el) =>
+      addReveal(el, el.dataset.reveal!, Number(el.dataset.revealDelay ?? 0))
+    );
 
     targets.forEach((el) => el.classList.add('reveal'));
 
@@ -294,80 +324,30 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
     targets.forEach((el) => io.observe(el));
   }
 
-  const navToggle = document.querySelector<HTMLElement>('[data-nav-toggle]');
-  const navMenu = document.querySelector<HTMLElement>('[data-nav-menu]');
-
-  const setNavOpen = (open: boolean) => {
-    navMenu?.classList.toggle('nav-open', open);
-    navToggle?.setAttribute('aria-expanded', String(open));
-    navToggle?.setAttribute('aria-label', open ? clientCopy.navigation.close : clientCopy.navigation.open);
-  };
-
-  navToggle?.addEventListener('click', () => {
-    setNavOpen(!navMenu?.classList.contains('nav-open'));
-  });
-
-  navMenu?.querySelectorAll('a').forEach((el) => {
-    el.addEventListener('click', () => setNavOpen(false));
-  });
-
-  document.addEventListener('click', (event) => {
-    if (!navMenu?.classList.contains('nav-open')) return;
-    const target = event.target as Node;
-    if (navMenu.contains(target) || navToggle?.contains(target)) return;
-    setNavOpen(false);
-  });
-
-  document.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape' || !navMenu?.classList.contains('nav-open')) return;
-    setNavOpen(false);
-    navToggle?.focus();
-  });
-
-  const desktopNav = window.matchMedia('(min-width: 1024px)');
-  desktopNav.addEventListener('change', (event) => {
-    if (event.matches) setNavOpen(false);
-  });
-
   const navSectionLinks = Array.from(document.querySelectorAll<HTMLElement>('[data-nav-section]'));
-  if (location.pathname === '/' && navSectionLinks.length && 'IntersectionObserver' in window) {
+  const pageSections = navSectionLinks.filter((link) => {
+    const href = link.getAttribute('href') ?? '';
+    return href.startsWith('#') || (location.pathname === '/' && href.startsWith('/#'));
+  });
+  if (pageSections.length && 'IntersectionObserver' in window) {
     const currentSectionObserver = new IntersectionObserver(
       (entries) => {
         const visible = entries
           .filter((entry) => entry.isIntersecting)
           .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
         if (!visible) return;
-        navSectionLinks.forEach((link) => {
+        pageSections.forEach((link) => {
           if (link.dataset.navSection === visible.target.id) link.setAttribute('aria-current', 'location');
           else link.removeAttribute('aria-current');
         });
       },
-      { rootMargin: '-25% 0px -60% 0px', threshold: [0, .25, .5] }
+      { rootMargin: '-18% 0px -55% 0px', threshold: [0.1, 0.35, 0.6] }
     );
-    navSectionLinks.forEach((link) => {
+    pageSections.forEach((link) => {
       const section = document.getElementById(link.dataset.navSection || '');
       if (section) currentSectionObserver.observe(section);
     });
   }
-
-  let openFaq: string | null = null;
-
-  document.querySelectorAll<HTMLElement>('[data-faq-toggle]').forEach((toggle) => {
-    toggle.addEventListener('click', () => {
-      const index = toggle.dataset.faqToggle!;
-      openFaq = openFaq === index ? null : index;
-
-      document.querySelectorAll<HTMLElement>('[data-faq-panel]').forEach((panel) => {
-        panel.hidden = panel.dataset.faqPanel !== openFaq;
-      });
-      document.querySelectorAll<HTMLElement>('[data-faq-sign]').forEach((sign) => {
-        sign.textContent = sign.dataset.faqSign === openFaq ? '−' : '+';
-      });
-      document.querySelectorAll<HTMLElement>('[data-faq-toggle]').forEach((btn) => {
-        btn.setAttribute('aria-expanded', String(btn.dataset.faqToggle === openFaq));
-      });
-    });
-  });
 
   const modal = document.querySelector<HTMLElement>('[data-modal]');
   const modalPanel = document.querySelector<HTMLElement>('[data-modal-panel]');
@@ -487,7 +467,7 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
     const turnstileOk = !widget || Boolean(token?.value);
     const consentOk = Array.from(consents).every((consent) => consent.checked);
     const submitting = submit.getAttribute('aria-busy') === 'true';
-    submit.disabled = submitting || !turnstileOk || !consentOk;
+    submit.disabled = submitDisabled({ submitting, turnstileOk, consentsOk: consentOk, requiresConsents: form.dataset.requiresConsents === 'true' });
   };
 
   const resetTurnstile = (form: HTMLFormElement) => {
@@ -577,7 +557,7 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
   
   const invalidCustomSelects = (form: HTMLFormElement) =>
     Array.from(form.querySelectorAll<HTMLElement>('[data-custom-select][data-select-required="true"]')).filter(
-      (root) => !root.querySelector<HTMLInputElement>('[data-select-value]')?.value
+      (root) => !root.closest('fieldset:disabled') && !root.querySelector<HTMLInputElement>('[data-select-value]')?.value
     );
 
   const markCustomSelect = (root: HTMLElement) => {

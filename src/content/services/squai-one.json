@@ -4,7 +4,83 @@
   "slogan": "Aprende IA. Tu yo del futuro te está mirando.",
   "cta": {
     "target": "inscripcion",
-    "label": "Potencia tus habilidades"
+    "label": "Quiero inscribirme"
+  },
+  "investment": {
+    "referencePrice": {
+      "COP": 550000,
+      "USD": 185
+    },
+    "discountPercent": 20,
+    "discountDeadline": "31 de diciembre"
+  },
+  "hero": {
+    "title": "Todos hablan de IA y no sabes por dónde empezar",
+    "lead": "En 20 horas en vivo te enseñamos a usar la IA desde cero en las tareas que hoy te quitan tiempo.",
+    "ctaLabel": "Quiero inscribirme",
+    "supportSchedule": "Inicia 26 de ene · Mar y jue 6:30 p. m. COL",
+    "note": "100% en vivo",
+    "sticker": "Sin clases pregrabadas que nunca vas a ver",
+    "photoAlt": "Mujer sonriente sostiene su portátil y mira hacia el título",
+    "datesPending": "Fechas por confirmar",
+    "schedulePending": "Horario por confirmar"
+  },
+  "keyFacts": {
+    "title": "Lo que necesitas saber.",
+    "lead": "Así es el programa y esto es lo que recibes al inscribirte, sin letra pequeña",
+    "handwritten": "Solo un mes, con dos clases a la semana",
+    "load": {
+      "weeks": 4,
+      "sessionsPerWeek": 2,
+      "sessionMinutes": 150
+    },
+    "labels": {
+      "duration": "Duración",
+      "sessions": "Sesiones",
+      "dates": "Fechas",
+      "schedule": "Horario",
+      "modality": "Modalidad",
+      "seats": "Cupo"
+    },
+    "modality": "100% virtual y en vivo, con grabaciones por si la vida se interpone",
+    "seats": "Grupos pequeños y cupos limitados para que tus preguntas se escuchen",
+    "cards": [
+      {
+        "title": "Virtual y en vivo",
+        "description": "Te conectas desde donde estés y aprendes con nosotros en directo.",
+        "illustration": "/illustrations/datos/en-vivo.svg"
+      },
+      {
+        "title": "Sesiones grabadas",
+        "description": "Si faltas a una, la ves después y te pones al día.",
+        "illustration": "/illustrations/incluye/incluye-2.svg"
+      },
+      {
+        "title": "8 sesiones",
+        "description": "Martes y jueves, de 6:30 a 9:00 p. m. (hora de Colombia)",
+        "illustration": "/illustrations/incluye/incluye-1.svg"
+      },
+      {
+        "title": "Grupo de máximo 30 personas",
+        "description": "Resuelves tus dudas en cada sesión.",
+        "illustration": "/illustrations/datos/grupo.svg"
+      },
+      {
+        "title": "Comunidad en WhatsApp",
+        "description": "Preguntas tus dudas sin esperar a la siguiente clase.",
+        "illustration": "/illustrations/datos/comunidad.svg"
+      },
+      {
+        "title": "Guías y recursos",
+        "description": "Material de apoyo para repasar por tu cuenta.",
+        "illustration": "/illustrations/incluye/incluye-3.svg"
+      },
+      {
+        "title": "Certificado al terminar",
+        "description": "Para tu hoja de vida o como prueba de un reto cumplido.",
+        "illustration": "/illustrations/incluye/incluye-4.svg"
+      }
+    ]
   },
   "menuAudience": "Personas",
   "cardCopy": "Un programa en vivo para entender la IA, en lugar de seguir guardando tutoriales que nunca vas a ver.",
@@ -13,97 +89,370 @@
   "span": "span-3 row-2",
   "tone": "peri",
   "order": 1,
-  "payback": {
-    "headline": "Vas a desarrollar la habilidad de usar cualquier IA, la que está de moda hoy y la que salga mañana.",
-    "body": [
-      "Entiendes mejor por qué la IA responde como responde, practicas con diferentes casos de uso y aprendes una base que puedes llevar contigo aunque mañana aparezca otra herramienta con nombre nuevo."
-    ]
+  "video": {
+    "title": "Antes de inscribirte, conócenos",
+    "playLabel": "Reproducir",
+    "iframeTitle": "Video de presentación de Squai One con Laura y Sebastián",
+    "caption": "Somos Laura y Sebastián",
+    "posterAlt": "Ilustración de un reproductor de video con un signo de interrogación",
+    "lead": "Más de 300 personas han aprendido IA con nosotros en charlas, capacitaciones y consultorías.",
+    "cta": {
+      "label": "Quiero inscribirme",
+      "target": "inscripcion"
+    },
+    "mediaNote": "Muy pronto...",
+    "mediaNoteReady": "Con subtítulos en español"
   },
-  "ctaSecondary": "Aprende IA",
-  "challenge": {
-    "cards": [
+  "beforeSignup": {
+    "notForYou": {
+      "title": "No es para ti si...",
+      "body": "Buscas construir agentes (asistentes que trabajan solos) para hacerte rico mientras duermes. Aquí aprendes las bases, que es lo que vas a usar todos los días, y con ellas ya puedes hacer mucho.",
+      "handwritten": "No te vendemos humo.",
+      "photoAlt": "Persona con gafas que se encoge de hombros"
+    },
+    "needs": {
+      "title": "Lo que necesitas",
+      "items": [
+        "Un computador.",
+        "Conexión a internet.",
+        "Una cuenta gratuita en alguna herramienta de IA. Si no la tienes, la creamos juntos en la primera sesión."
+      ],
+      "logosAlt": "Logos de ChatGPT, Claude y Gemini",
+      "note": "Con la versión gratuita puedes empezar, aunque tiene un límite de uso."
+    }
+  },
+  "audienceFit": {
+    "title": "¿Es para ti?",
+    "handwritten": "Puedes empezar sin haber usado la IA antes.",
+    "photoAlts": [
+      "Equipo reunido alrededor de una mesa con portátiles",
+      "Líder de equipo sonríe con su grupo trabajando detrás",
+      "Manos revisan gráficas impresas sobre una mesa",
+      "Dos personas conversan de pie en una oficina",
+      "Persona trabaja en su portátil desde una mesa blanca, vista desde arriba",
+      "Grupo de colegas se ríe frente a un portátil"
+    ],
+    "profiles": [
       {
-        "t": "No saber por dónde empezar",
-        "d": "Quieres aprovechar la IA, pero solo encuentras tutoriales confusos o promesas exageradas."
+        "t": "Trabajas en una empresa",
+        "d": "Ya probaste la IA, pero no sabes cómo ser más productivo con ella."
       },
       {
-        "t": "Respuestas inútiles",
-        "d": "Le pides algo y te devuelve un texto tan raro que tardas más arreglándolo que haciéndolo desde cero."
+        "t": "Trabajas por tu cuenta o tienes un negocio",
+        "d": "Haces de todo y quieres que la IA te quite parte de esa carga."
       },
       {
-        "t": "Una herramienta nueva cada día",
-        "d": "La ansiedad de estar atrasado no se quita probando diez herramientas diarias, sino entendiendo la base."
+        "t": "Te da curiosidad",
+        "d": "Quieres entender qué es y cómo usarla para estudiar, organizarte o sacar adelante tus propios proyectos."
       }
     ]
   },
-  "capabilities": {
-    "groups": [
+  "howItWorks": {
+    "title": "Cómo funciona",
+    "handwritten": "No te soltamos hasta que termines",
+    "steps": [
       {
-        "t": "Entender",
-        "items": [
-          "Te enseñamos cómo funciona la IA.  Así sabrás qué pedirle, cómo guiarla y por qué falla cuando no le das las instrucciones correctas."
-        ]
+        "t": "Antes de empezar",
+        "d": "Una semana antes te llegan por correo el enlace a las sesiones y la invitación a la comunidad de WhatsApp.",
+        "illustration": "/illustrations/pasos/paso-2.svg",
+        "alt": "Persona toma café junto a un sobre abierto con una llave de acceso"
       },
       {
-        "t": "Practicar",
-        "tone": "peri",
-        "items": [
-          "Pones en práctica instrucciones directas, aprendes a analizar información y descubres cómo integrar estas ayudas en tu rutina."
-        ]
+        "t": "En cada sesión",
+        "d": "Explicamos, te mostramos ejemplos en vivo y practicas en tu propia herramienta de IA.",
+        "illustration": "/illustrations/pasos/paso-3.svg",
+        "alt": "Persona explica algo junto a una videollamada con dos participantes"
       },
       {
-        "t": "Ampliar",
-        "tone": "dark",
-        "items": [
-          "Logras identificar qué tareas vale la pena delegar, qué debes revisar tú siempre, y eliges la herramienta adecuada sin sentir que estás adivinando."
-        ]
+        "t": "Entre sesiones",
+        "d": "Avanzas en tu proyecto personal con lo que vas aprendiendo y la ayuda de la comunidad.",
+        "illustration": "/illustrations/pasos/paso-4.svg",
+        "alt": "Persona revisa su celular junto a la grabación de una clase y un globo con una pregunta"
+      },
+      {
+        "t": "Al terminar",
+        "d": "Recibes tu certificado y puedes ver las grabaciones hasta un mes después.",
+        "illustration": "/illustrations/incluye/incluye-4.svg",
+        "alt": "Persona sostiene un certificado de finalización"
+      }
+    ]
+  },
+  "outcomes": {
+    "title": "Lo que vas a lograr",
+    "lead": "Vas a sacarle provecho a la IA y a darte cuenta cuando se está inventando las cosas",
+    "handwritten": "A veces la IA enreda más que el que te debe plata.",
+    "pills": [
+      "Agilizar tus tareas",
+      "Ordenar tus pendientes",
+      "Crear con tu propio estilo",
+      "Pedirle mejor a la IA",
+      "Cuidar tu información",
+      "Saber cuándo confiar"
+    ]
+  },
+  "marquee": {
+    "title": "Fecha, horario y datos del programa",
+    "lineA": [
+      {
+        "cohort": "dates"
+      },
+      {
+        "cohort": "schedule"
+      },
+      {
+        "text": "Máximo 30 cupos"
+      },
+      {
+        "text": "100% virtual y en vivo"
+      }
+    ],
+    "lineB": [
+      "8 sesiones en vivo",
+      "Comunidad en WhatsApp",
+      "Guías y recursos",
+      "Acompañamiento en tu proyecto",
+      "Certificado"
+    ]
+  },
+  "team": {
+    "title": "Quiénes te enseñan",
+    "closing": "Llevamos años enseñando y usando la IA en nuestro trabajo, así que te la explicamos como se usa en la práctica.",
+    "mentors": [
+      {
+        "name": "Laura Villada",
+        "badge": "Cofundadora",
+        "quote": "Lo complicado se entiende cuando alguien te lo explica desde las bases.",
+        "role": "Estratega en adopción de IA. Magíster en ingeniería.",
+        "bio": "Fue docente durante 5 años y directora de operaciones en una empresa de tecnología de EE. UU., donde llevó la IA a los procesos y a los equipos."
+      },
+      {
+        "name": "Sebastián Rico",
+        "badge": "Cofundador",
+        "quote": "No hace falta saber de tecnología para sacarle provecho a la IA.",
+        "role": "Ingeniero de IA",
+        "bio": "Lleva más de 8 años en tecnología, donde ha liderado equipos, desarrollado soluciones con IA y guiado a personas de distintos roles en cómo usarla."
+      }
+    ]
+  },
+  "testimonials": {
+    "title": "Así fue aprender con nosotros",
+    "quotes": [
+      {
+        "text": "Nunca me había sentido tan cómoda en una clase de tecnología (...). Con ustedes entendí todo de forma fácil y me llevé cosas que todos los días me ayudan a que el día rinda.",
+        "name": "Manuela A.",
+        "context": "Asistente a una capacitación de IA"
+      },
+      {
+        "text": "La forma en que me explicaste todo el funcionamiento de la IA me hizo caer en cuenta de lo mal que la estaba usando. Ahora con tus tips he hecho cosas que me han ayudado mucho en mi emprendimiento.",
+        "name": "Juan Pablo V.",
+        "context": "Consultoría con Laura"
+      },
+      {
+        "text": "Eres demasiado paciente y explicas todo las veces que sea necesario. (...) Me diste un foco y me enseñaste dónde vale la pena meter IA y cómo hacerlo",
+        "name": "Claudia M.",
+        "context": "Consultoría con Sebastián"
       }
     ]
   },
   "faqs": [
     {
-      "q": "¿En qué se diferencia Squai de los otros 500 programas de IA que he visto?",
+      "q": "¿En qué se diferencia de los cursos y videos gratis?",
+      "category": "Programa",
       "a": [
-        "Que no te vendemos la herramienta de moda ni promesas vacías. Te enseñamos a entender qué pasa por detrás. Y si la IA no sirve para tu problema, te lo decimos de frente para que no pierdas tiempo."
+        "Muchos tutoriales los hacen personas que no han probado la IA en un trabajo. Aquí aprendes con quienes la usamos en el nuestro, en sesiones en vivo de máximo 30 personas donde practicas y resuelves tus dudas en el momento."
       ]
     },
     {
-      "q": "¿Hay cupos limitados?",
+      "q": "¿Cuál es el horario en mi país?",
+      "category": "Programa",
       "a": [
-        "Sí. Cada programa tiene un número limitado de cupos para que las sesiones en vivo sigan siendo útiles y no una clase magistral para 500 personas. Se asignan en el orden en que se aprueba el pago."
+        "Las sesiones son los martes y jueves:\n\n- Colombia, Perú y Ecuador: de 6:30 a 9:00 p. m.\n- México (Ciudad de México): de 5:30 a 8:00 p. m.\n- Venezuela: de 7:30 a 10:00 p. m.\n- Argentina, Chile y Uruguay: de 8:30 a 11:00 p. m."
       ]
     },
     {
-      "q": "¿Cuándo son las clases y cuánto duran?",
+      "q": "¿Qué pasa si falto a una sesión?",
+      "category": "Programa",
       "a": [
-        "Las fechas y el horario te llegan en el correo de confirmación de tu inscripción. Son 5 horas semanales durante 4 semanas, suficiente para avanzar sin abrumarte y sin perder el ritmo."
+        "Todas las sesiones quedan grabadas. Si faltas a una, puedes ver la grabación y no te quedas atrás."
       ]
     },
     {
-      "q": "¿Qué pasa si no puedo asistir a una clase en vivo?",
+      "q": "¿Cómo me conecto a las sesiones?",
+      "category": "Programa",
       "a": [
-        "No tienes que inventar una emergencia. Las sesiones quedan grabadas durante el programa para que puedas ponerte al día o volver sobre algo que quieras repasar."
+        "Una semana antes del inicio te llega por correo el enlace a las sesiones y la invitación a la comunidad de WhatsApp. Si no lo ves, revisa la carpeta de spam."
       ]
     },
     {
-      "q": "¿Qué necesito para participar?",
+      "q": "¿Qué certificado recibo?",
+      "category": "Programa",
       "a": [
-        "Un computador con internet. Con eso es suficiente para empezar."
+        "Al terminar el programa recibes un certificado de Squai que acredita que completaste Fundamentos de Inteligencia Artificial Generativa. Lo recibes si asistes al menos al 80% de las sesiones (7 de las 8). Si justificas una falta, no se cuenta como ausencia."
       ]
     },
     {
-      "q": "¿Cómo me inscribo?",
+      "q": "¿Necesito saber de tecnología?",
+      "category": "Requisitos",
       "a": [
-        "Llenas el formulario de inscripción de esta página y pagas en línea. Cuando el pago se aprueba, tu cupo queda reservado y te llega la confirmación al correo. Fácil."
+        "No. Si sabes mandar un correo, puedes seguir el programa. Empezamos desde cero, y si aparece una palabra técnica, te la explicamos en el momento."
       ]
     },
     {
-      "q": "¿Llenar el formulario me obliga a pagar?",
+      "q": "¿Tengo que pagar alguna herramienta de IA?",
+      "category": "Requisitos",
       "a": [
-        "No. El formulario solo prepara tu pago: quedas inscrito cuando el pago se aprueba. Si cierras la ventana de pago sin terminar, no se te cobra nada. Tú decides, sin presiones."
+        "No para empezar, porque puedes usar la versión gratuita de Claude, ChatGPT o Gemini. Tiene un límite de uso, así que más adelante, según cuánto la uses, puedes pensar en una cuenta de pago."
+      ]
+    },
+    {
+      "q": "Si ya uso la IA, ¿me sirve el programa?",
+      "category": "Requisitos",
+      "a": [
+        "Sí. Entender cómo funciona por dentro te ayuda a usarla mejor: por qué a veces se inventa las cosas, qué información conviene compartirle y cómo usarla en las tareas que repites. Además, lo que aprendes te sirve con cualquier herramienta de IA."
+      ]
+    },
+    {
+      "q": "¿Cómo pago?",
+      "category": "Inscripción y pagos",
+      "a": [
+        "Después de llenar el formulario, en el botón de inscripción, ves los medios de pago: tarjeta débito o crédito, PSE, Nequi y Bre-B. Si estás fuera de Colombia, pagas con tarjeta débito o crédito."
+      ]
+    },
+    {
+      "q": "¿Qué pasa si no puedo asistir o seguir el programa?",
+      "category": "Inscripción y pagos",
+      "a": [
+        "Puedes cederle tu cupo a otra persona. Y si por motivos de fuerza mayor, no puedes empezar el programa, te devolvemos el dinero."
       ]
     }
   ],
   "seoTitle": "Programa en vivo para aprender inteligencia artificial | Squai",
-  "seoDescription": "Programa de inteligencia artificial en vivo: 4 semanas, 20 horas, práctica guiada y certificado. Aprende a usar IA en situaciones reales."
+  "seoDescription": "Programa de inteligencia artificial en vivo: 4 semanas, 20 horas, práctica guiada y certificado. Aprende a usar IA en situaciones reales.",
+  "faqIntro": {
+    "categoriesLabel": "Categorías",
+    "allLabel": "Todas"
+  },
+  "nav": {
+    "items": [
+      {
+        "label": "El programa",
+        "target": "datos-clave"
+      },
+      {
+        "label": "Sesiones",
+        "target": "temario"
+      },
+      {
+        "label": "Quiénes enseñan",
+        "target": "equipo-one"
+      },
+      {
+        "label": "Preguntas",
+        "target": "faq"
+      }
+    ],
+    "companyLabel": "Conoce Squai"
+  },
+  "whatsapp": {
+    "message": "Hola, estoy viendo la página del programa de Fundamentos de IA y tengo una duda antes de inscribirme.",
+    "tooltip": "¿Dudas antes de inscribirte?",
+    "panel": {
+      "dialogLabel": "Dudas rápidas sobre Squai One por WhatsApp",
+      "title": "¿Dudas antes de inscribirte?",
+      "subtitle": "Te respondemos nosotros, sin bots.",
+      "close": "Cerrar ventana de WhatsApp",
+      "topics": [
+        {
+          "label": "¿Esto aplica para mi trabajo?",
+          "message": "Hola, estoy viendo Squai One y quiero saber si el programa aplica para mi trabajo y mi nivel actual."
+        },
+        {
+          "label": "Dudas de horarios, fechas o clases",
+          "message": "Hola, tengo una duda sobre las fechas, horarios o las 8 sesiones en vivo de Squai One."
+        },
+        {
+          "label": "¿Cuáles son los medios de pago?",
+          "message": "Hola, quiero consultar los medios de pago o cómo asegurar mi cupo con el 20 % de descuento en Squai One."
+        },
+        {
+          "label": "Quiero inscribir a varias personas de mi equipo/empresa",
+          "message": "Hola, me interesa inscribir a varias personas de mi equipo en el programa de Fundamentos de IA. ¿Cómo funcionaría?"
+        }
+      ]
+    }
+  },
+  "syllabus": {
+    "title": "Lo que vemos en el programa",
+    "handwritten": "Empezamos por lo básico, de verdad básico",
+    "summary": "Repartimos las 20 horas para que aprendas paso a paso sin abrumarte.",
+    "topicsLabel": "Lo que vemos",
+    "modules": [
+      {
+        "t": "Qué es la IA y cómo funciona",
+        "d": "",
+        "topics": [
+          "Qué es la IA y qué mitos la rodean",
+          "Cómo aprende y cómo decide qué responder",
+          "Por qué a veces se inventa las cosas y cuándo desconfiar"
+        ],
+        "illustration": "/illustrations/sesiones/sesion-1.svg",
+        "alt": "Persona señala hacia arriba junto a un chip con una chispa"
+      },
+      {
+        "t": "Conceptos básicos y uso seguro de la IA",
+        "d": "",
+        "topics": [
+          "Qué es una instrucción (prompt) y cómo se escribe bien",
+          "Qué son el contexto, la memoria y los límites de uso (tokens)",
+          "Cómo detectar errores, información inventada y sesgos"
+        ],
+        "illustration": "/illustrations/sesiones/sesion-6.svg",
+        "alt": "Persona de brazos cruzados junto a un escudo con candado"
+      },
+      {
+        "t": "De tareas sencillas a procesos paso a paso",
+        "d": "",
+        "topics": [
+          "Qué diferencia hay entre chats sueltos, proyectos y habilidades",
+          "Cómo guardar instrucciones para que la IA las reutilice ",
+          "Cómo elegir la forma de usarla según la tarea"
+        ],
+        "illustration": "/illustrations/sesiones/sesion-7.svg",
+        "alt": "Persona toma café junto a un sobre de correo y un reloj"
+      },
+      {
+        "t": "Productividad y planeación",
+        "d": "",
+        "topics": [
+          "Cómo reunir la información en un solo lugar",
+          "Cómo organizar tus tareas para decidir qué atender primero",
+          "Cómo planear un proyecto, hacerle seguimiento y ajustarlo"
+        ],
+        "illustration": "/illustrations/sesiones/sesion-8.svg",
+        "alt": "Persona señala un camino con pasos completados que termina en una bandera"
+      },
+      {
+        "t": "Documentos, presentaciones e imágenes",
+        "d": "",
+        "topics": [
+          "Cómo armar un documento o una presentación por secciones",
+          "Cómo crear plantillas que puedes reutilizar",
+          "Cómo crear imágenes con estilo propio y editarlas"
+        ],
+        "illustration": "/illustrations/sesiones/sesion-4.svg",
+        "alt": "Persona lee una hoja junto a documentos con una lista y un bloque de formato"
+      },
+      {
+        "t": "Analizar información",
+        "d": "",
+        "topics": [
+          "Cómo plantear la pregunta que quieres responder",
+          "Cómo resumir, comparar y buscar patrones",
+          "Cómo armar tablas y revisar las conclusiones"
+        ],
+        "illustration": "/illustrations/sesiones/sesion-5.svg",
+        "alt": "Persona con gafas trabaja en su portátil junto a un documento y una lupa"
+      }
+    ]
+  }
 }
