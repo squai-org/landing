@@ -68,7 +68,7 @@ describe('hero y datos clave de Squai One', () => {
   });
 
   it('el hero no lleva chip de estado ni formas detras de la persona', () => {
-    const heroHtml = html.slice(html.indexOf('data-hero'), html.indexOf('id="datos-clave"'));
+    const heroHtml = html.slice(html.indexOf('data-hero'), html.indexOf('</section>', html.indexOf('data-hero')));
     expect(heroHtml).not.toContain('data-program-status');
     expect(heroHtml).not.toMatch(/one-hero-(arch|block)/);
   });
