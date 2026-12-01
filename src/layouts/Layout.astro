@@ -93,6 +93,7 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
   import { bindFloatLift } from '../lib/float-lift-client';
   import { markSectionJump } from '../lib/header-visibility-client';
   import { startAnalytics } from '../lib/analytics-client';
+  import { submitDisabled } from '../lib/form-availability';
   import type { AnalyticsSettings } from '../lib/analytics';
 
   const clientCopy: ClientCopy = JSON.parse(document.body.dataset.clientCopy!);
@@ -461,7 +462,7 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
     const turnstileOk = !widget || Boolean(token?.value);
     const consentOk = Array.from(consents).every((consent) => consent.checked);
     const submitting = submit.getAttribute('aria-busy') === 'true';
-    submit.disabled = submitting || !turnstileOk || !consentOk;
+    submit.disabled = submitDisabled(form.dataset.form ?? '', { submitting, turnstileOk, consentsOk: consentOk });
   };
 
   const resetTurnstile = (form: HTMLFormElement) => {

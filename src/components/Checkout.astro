@@ -37,6 +37,7 @@ const hasReference = Object.values(referencePrices).some((amount) => amount !== 
 const offer = offerText(ui.checkout.investment, { percent: investment?.discountPercent, deadline: investment?.discountDeadline });
 const billing = ui.checkout.billing;
 const currencyLabels: Record<Currency, string> = { COP: ui.checkout.currency.cop, USD: ui.checkout.currency.usd };
+const [enrollmentDeadline, ...programDates] = ui.checkout.datesItems;
 ---
 
 <section id="inscripcion" class="one-signup one-u" aria-labelledby="one-signup-title" data-header-tone="light">
@@ -44,9 +45,12 @@ const currencyLabels: Record<Currency, string> = { COP: ui.checkout.currency.cop
   <div class="one-signup-grid">
     <div class="checkout-column" data-signup-enter="intro">
       <h2 id="one-signup-title" class="one-h2">{ui.checkout.title}</h2>
-      <p class="one-body checkout-seats">
-        <strong>{ui.checkout.seatsLabel}</strong> {ui.checkout.seatsText}
-      </p>
+      <div class="checkout-facts">
+        <p class="one-body checkout-seats">
+          <strong>{ui.checkout.seatsLabel}</strong> {ui.checkout.seatsText}
+        </p>
+        <p class="one-body checkout-deadline">{enrollmentDeadline}</p>
+      </div>
     </div>
 
     <div class="checkout-form-column" data-signup-enter="form">
@@ -146,36 +150,6 @@ const currencyLabels: Record<Currency, string> = { COP: ui.checkout.currency.cop
             />
           </div>
 
-          <div class="checkout-billing">
-            <label class="field-group consent-field" for="checkout-invoice-requested">
-              <span class="consent-row">
-                <input id="checkout-invoice-requested" type="checkbox" name="invoice_requested" class="consent-checkbox" aria-controls="checkout-billing-fields" data-billing-toggle />
-                <span class="consent-label">{billing.toggle}</span>
-              </span>
-            </label>
-            <fieldset id="checkout-billing-fields" class="checkout-billing-fields" data-billing-fields hidden disabled>
-              <CustomSelect
-                idPrefix="checkout"
-                name="buyer_document_type"
-                label={billing.documentType}
-                placeholder={ui.forms.select}
-                options={billing.documentTypes}
-              />
-              <label class="field-group" for="checkout-buyer-document-number">
-                <span class="field-label">{billing.documentNumber} <span aria-hidden="true">*</span></span>
-                <input id="checkout-buyer-document-number" type="text" name="buyer_document_number" required autocomplete="off" class="field" aria-describedby="checkout-buyer-document-number-error" />
-                <span id="checkout-buyer-document-number-error" role="alert" class="field-error" data-field-error="buyer_document_number"></span>
-              </label>
-              <fieldset class="checkout-billing-fields" data-billing-company hidden disabled>
-                <label class="field-group" for="checkout-buyer-company-name">
-                  <span class="field-label">{billing.companyName} <span aria-hidden="true">*</span></span>
-                  <input id="checkout-buyer-company-name" type="text" name="buyer_company_name" required autocomplete="organization" class="field" aria-describedby="checkout-buyer-company-name-error" />
-                  <span id="checkout-buyer-company-name-error" role="alert" class="field-error" data-field-error="buyer_company_name"></span>
-                </label>
-              </fieldset>
-            </fieldset>
-          </div>
-
           <div class="checkout-consent-row" data-consent-row>
             <div class="checkout-consents">
               <label class="field-group consent-field" for="checkout-terms-consent">
@@ -197,6 +171,36 @@ const currencyLabels: Record<Currency, string> = { COP: ui.checkout.currency.cop
                 </span>
                 <span id="checkout-privacy-consent-error" role="alert" class="field-error" data-field-error="privacy_consent"></span>
               </label>
+
+              <div class="checkout-billing">
+                <label class="field-group consent-field" for="checkout-invoice-requested">
+                  <span class="consent-row">
+                    <input id="checkout-invoice-requested" type="checkbox" name="invoice_requested" class="consent-checkbox" aria-controls="checkout-billing-fields" data-billing-toggle />
+                    <span class="consent-label">{billing.toggle}</span>
+                  </span>
+                </label>
+                <fieldset id="checkout-billing-fields" class="checkout-billing-fields" data-billing-fields hidden disabled>
+                  <CustomSelect
+                    idPrefix="checkout"
+                    name="buyer_document_type"
+                    label={billing.documentType}
+                    placeholder={ui.forms.select}
+                    options={billing.documentTypes}
+                  />
+                  <label class="field-group" for="checkout-buyer-document-number">
+                    <span class="field-label">{billing.documentNumber} <span aria-hidden="true">*</span></span>
+                    <input id="checkout-buyer-document-number" type="text" name="buyer_document_number" required autocomplete="off" class="field" aria-describedby="checkout-buyer-document-number-error" />
+                    <span id="checkout-buyer-document-number-error" role="alert" class="field-error" data-field-error="buyer_document_number"></span>
+                  </label>
+                  <fieldset class="checkout-billing-fields" data-billing-company hidden disabled>
+                    <label class="field-group" for="checkout-buyer-company-name">
+                      <span class="field-label">{billing.companyName} <span aria-hidden="true">*</span></span>
+                      <input id="checkout-buyer-company-name" type="text" name="buyer_company_name" required autocomplete="organization" class="field" aria-describedby="checkout-buyer-company-name-error" />
+                      <span id="checkout-buyer-company-name-error" role="alert" class="field-error" data-field-error="buyer_company_name"></span>
+                    </label>
+                  </fieldset>
+                </fieldset>
+              </div>
             </div>
             <Turnstile action="checkout" />
           </div>
@@ -211,6 +215,17 @@ const currencyLabels: Record<Currency, string> = { COP: ui.checkout.currency.cop
                     <path d="M7 11V7a5 5 0 0 1 10 0v4" />
                   </svg>
                   <span>{ui.checkout.secureNote}</span>
+                </p>
+              )
+            }
+            {
+              ui.checkout.cessionNote && (
+                <p class="secure-note">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
+                    <path d="m9 12 2 2 4-4" />
+                  </svg>
+                  <span>{ui.checkout.cessionNote}</span>
                 </p>
               )
             }
@@ -238,12 +253,16 @@ const currencyLabels: Record<Currency, string> = { COP: ui.checkout.currency.cop
         </ul>
       </div>
 
-      <div class="checkout-block checkout-dates">
-        <h3 class="checkout-block-title">{ui.checkout.datesTitle}</h3>
-        <ul class="checkout-list">
-          {ui.checkout.datesItems.map((item) => <li class="one-body">{item}</li>)}
-        </ul>
-      </div>
+      {
+        programDates.length > 0 && (
+          <div class="checkout-block checkout-dates">
+            <h3 class="checkout-block-title">{ui.checkout.datesTitle}</h3>
+            <ul class="checkout-list">
+              {programDates.map((item) => <li class="one-body">{item}</li>)}
+            </ul>
+          </div>
+        )
+      }
     </div>
   </div>
 </section>
@@ -366,10 +385,8 @@ const currencyLabels: Record<Currency, string> = { COP: ui.checkout.currency.cop
     let current: { session: CheckoutSession; customer: CustomerData } | null = null;
     let panel: SalesPanel = 'form';
 
-    const consentBox = (name: string) => form?.querySelector<HTMLInputElement>(`input[name="${name}"]`) ?? null;
-    const termsBox = consentBox('terms_consent');
-    const privacyBox = consentBox('privacy_consent');
-    const isConsentBox = (target: EventTarget | null) => target === termsBox || target === privacyBox;
+    const consentBoxes = ['terms_consent', 'privacy_consent'].map((name) => form?.querySelector<HTMLInputElement>(`input[name="${name}"]`));
+    const isConsentBox = (target: EventTarget | null) => consentBoxes.some((box) => box === target);
 
     const render = () => {
       if (!submit || !form) return;
@@ -378,7 +395,7 @@ const currencyLabels: Record<Currency, string> = { COP: ui.checkout.currency.cop
         submit.disabled = true;
         return;
       }
-      const view = buttonView(phase, { terms: Boolean(termsBox?.checked), privacy: Boolean(privacyBox?.checked) });
+      const view = buttonView(phase);
       submit.classList.toggle('btn-primary', view.variant === 'primary');
       submit.classList.toggle('btn-dark', view.variant === 'dark');
       if (labelNode) {
@@ -464,11 +481,7 @@ const currencyLabels: Record<Currency, string> = { COP: ui.checkout.currency.cop
     // Si cambia sus datos, la inscripcion ya firmada deja de corresponderle: se
     // vuelve a "Reservar" y el siguiente envio creara una nueva.
     const edited = (event: Event) => {
-      if (isConsentBox(event.target)) {
-        render();
-        return;
-      }
-      if (phase !== 'retry') return;
+      if (isConsentBox(event.target) || phase !== 'retry') return;
       current = null;
       showError('');
       step('edited');
@@ -576,7 +589,9 @@ const currencyLabels: Record<Currency, string> = { COP: ui.checkout.currency.cop
     border-radius: 9999px;
     background: var(--periwinkle-11);
   }
-  .checkout-seats { margin: 0; color: var(--midnight); }
+  .checkout-facts { display: flex; flex-direction: column; gap: calc(var(--u) * 6); }
+  .checkout-seats,
+  .checkout-deadline { margin: 0; color: var(--midnight); }
   .checkout-seats strong { font-family: var(--font-display); font-weight: 700; }
 
   .checkout-pricing {
