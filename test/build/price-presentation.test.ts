@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { discountedReference, formatAmount, formatPrice, heroChipText, offerText, submitLabel } from '../../src/lib/price-presentation';
+import { discountedReference, formatAmount, formatPrice, heroChipText, includesVat, offerText, submitLabel } from '../../src/lib/price-presentation';
 import { fillTemplate } from '../../src/lib/template';
 
 const reference = { COP: 499000, USD: 159 };
@@ -93,5 +93,12 @@ describe('Texto del boton de envio', () => {
 
   it('sin precio deja el label tal cual', () => {
     expect(submitLabel('Reservar', {}, 'COP')).toBe('Reservar');
+  });
+});
+
+describe('IVA incluido', () => {
+  it('solo aplica al precio en COP', () => {
+    expect(includesVat('COP')).toBe(true);
+    expect(includesVat('USD')).toBe(false);
   });
 });

@@ -306,6 +306,7 @@ export const siteSchema = z.object({
       }),
       investment: z.object({
         referenceLabel: text,
+        vatIncluded: text,
         discountLabel: text.refine((value) => value.includes('{percent}'), 'Include {percent}'),
         deadlineLabel: text.refine((value) => value.includes('{date}'), 'Include {date}'),
       }),

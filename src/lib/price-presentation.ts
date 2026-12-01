@@ -18,6 +18,10 @@ export const discountedReference = (reference: Amounts, current: Amounts, curren
   return listed !== undefined && charged !== undefined && charged < listed ? listed : undefined;
 };
 
+const VAT_CURRENCY = 'COP';
+
+export const includesVat = (currency: string): boolean => currency === VAT_CURRENCY;
+
 export const formatAmount = (amount: number): string => `$${new Intl.NumberFormat('es-CO', { maximumFractionDigits: 0 }).format(amount)}`;
 
 export const formatPrice = (amount: number, currency: string): string => `${formatAmount(amount)} ${currency}`;
