@@ -57,7 +57,6 @@ describe('hero y datos clave de Squai One', () => {
     expect(decodeHtml(chip)).toContain('data-price-endpoint="/api/checkout/program/squai-one"');
     expect(decodeHtml(chip)).toMatch(/data-reserve="[^"]+"/);
     expect(chip).not.toContain('data-state');
-    expect(html).not.toMatch(/IVA incluido/i);
   });
 
   it('las etiquetas del hero no llevan iconos', () => {

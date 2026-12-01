@@ -6,7 +6,7 @@ const reference = { COP: 499000, USD: 185 };
 
 const makeChip = (endpoint: string) => {
   const chip = { textContent: '', dataset: { priceEndpoint: endpoint, referencePrices: JSON.stringify(reference), offer } as Record<string, string> };
-  return { chip, root: { querySelector: () => chip } as unknown as ParentNode };
+  return { chip, root: { querySelector: () => chip } };
 };
 
 const answer = (body: unknown, ok = true) => vi.stubGlobal('fetch', vi.fn(async () => ({ ok, json: async () => body })));
@@ -48,7 +48,7 @@ describe('chip de precio del hero en el cliente', () => {
     const { showHeroPrice } = await import('../../src/lib/hero-price-client');
     const request = vi.fn();
     vi.stubGlobal('fetch', request);
-    await showHeroPrice({ querySelector: () => null } as unknown as ParentNode);
+    await showHeroPrice({ querySelector: () => null });
     expect(request).not.toHaveBeenCalled();
   });
 });

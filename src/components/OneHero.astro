@@ -107,7 +107,7 @@ const chipReserve = Object.entries(referencePrices)
   import { showHeroPrice } from '../lib/hero-price-client';
 
   void showCohort();
-  void showHeroPrice();
+  void showHeroPrice({ querySelector: (selector) => document.querySelector<HTMLElement>(selector) });
 </script>
 
 <style>

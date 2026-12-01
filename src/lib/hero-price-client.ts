@@ -1,8 +1,17 @@
 import { heroChipText } from './price-presentation';
 import { fetchProgram } from './program-client';
 
-export const showHeroPrice = async (root: ParentNode = document): Promise<void> => {
-  const chip = root.querySelector<HTMLElement>('[data-price-chip]');
+interface PriceChip {
+  dataset: Record<string, string | undefined>;
+  textContent: string | null;
+}
+
+interface ChipRoot {
+  querySelector(selector: string): PriceChip | null;
+}
+
+export const showHeroPrice = async (root: ChipRoot): Promise<void> => {
+  const chip = root.querySelector('[data-price-chip]');
   const endpoint = chip?.dataset.priceEndpoint;
   if (!chip || !endpoint) return;
 
