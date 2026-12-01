@@ -296,6 +296,7 @@ export const siteSchema = z.object({
       seatsText: text,
       formTitle: text,
       secureNote: text.optional(),
+      cessionNote: text.optional(),
       thanks: z.object({
         checking: text, approvedTitle: text, approvedBody: text,
         pendingTitle: text, pendingBody: text,

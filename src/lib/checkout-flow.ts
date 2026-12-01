@@ -16,20 +16,15 @@ export interface ButtonView {
   disabled: boolean;
 }
 
-export interface Consents {
-  terms: boolean;
-  privacy: boolean;
-}
-
 const views: Record<Phase, Omit<ButtonView, 'disabled'> & { open: boolean }> = {
   idle: { variant: 'primary', text: 'reserve', locked: false, open: true },
   paying: { variant: 'dark', text: 'paying', locked: true, open: false },
   retry: { variant: 'dark', text: 'retry', locked: true, open: true },
 };
 
-export const buttonView = (phase: Phase, consents: Consents): ButtonView => {
+export const buttonView = (phase: Phase): ButtonView => {
   const { open, ...view } = views[phase];
-  return { ...view, disabled: !(open && consents.terms && consents.privacy) };
+  return { ...view, disabled: !open };
 };
 
 /**

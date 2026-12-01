@@ -2811,7 +2811,7 @@ content:
                         type: string
                         required: true
                       - name: datesItems
-                        label: Fechas
+                        label: Fechas (la primera es la fecha límite de inscripción y se muestra junto al cupo)
                         type: string
                         required: true
                         list:
@@ -2831,6 +2831,10 @@ content:
                         required: true
                       - name: secureNote
                         label: Nota de pago seguro bajo el botón
+                        type: string
+                        required: false
+                      - name: cessionNote
+                        label: Nota de cesión y devolución bajo el pago seguro
                         type: string
                         required: false
                       - name: thanks
