@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { discountedReference, formatAmount, formatPrice, heroChipText, includesVat, offerText, submitLabel } from '../../src/lib/price-presentation';
+import { discountedReference, formatAmount, formatPrice, heroChipText, includesVat, offerText, submitLabel, withSignedAmount } from '../../src/lib/price-presentation';
 import { fillTemplate } from '../../src/lib/template';
 
 const reference = { COP: 499000, USD: 159 };
@@ -93,6 +93,26 @@ describe('Texto del boton de envio', () => {
 
   it('sin precio deja el label tal cual', () => {
     expect(submitLabel('Reservar', {}, 'COP')).toBe('Reservar');
+  });
+});
+
+describe('Monto de la sesion firmada', () => {
+  it('reemplaza el precio de la moneda firmada y deja las demas', () => {
+    const prices = { COP: 399000, USD: 148 };
+
+    expect(withSignedAmount(prices, { amount: 401000, currency: 'COP' })).toEqual({ COP: 401000, USD: 148 });
+    expect(prices).toEqual({ COP: 399000, USD: 148 });
+  });
+
+  it('despues de editar, el label de reservar sigue mostrando el monto firmado', () => {
+    const signed = { amount: 401000, currency: 'COP' };
+    const prices = withSignedAmount({ COP: 399000 }, signed);
+
+    expect(submitLabel('Reservar', prices, 'COP')).toBe(`Reservar ${formatPrice(401000, 'COP')}`);
+  });
+
+  it('agrega la moneda si el catalogo aun no la traia', () => {
+    expect(withSignedAmount({}, { amount: 148, currency: 'USD' })).toEqual({ USD: 148 });
   });
 });
 

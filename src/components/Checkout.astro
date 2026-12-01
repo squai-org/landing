@@ -16,6 +16,7 @@
  */
 import OneBackdrop from './OneBackdrop.astro';
 import Button from './Button.astro';
+import CheckoutNote from './CheckoutNote.astro';
 import CountryCodeSelect from './CountryCodeSelect.astro';
 import CustomSelect from './CustomSelect.astro';
 import Turnstile from './Turnstile.astro';
@@ -207,28 +208,8 @@ const [enrollmentDeadline, ...programDates] = ui.checkout.datesItems;
 
           <div class="form-submit">
             <Button variant="primary" type="submit" block arrow>{labels.reserve}</Button>
-            {
-              ui.checkout.secureNote && (
-                <p class="secure-note">
-                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
-                    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                  </svg>
-                  <span>{ui.checkout.secureNote}</span>
-                </p>
-              )
-            }
-            {
-              ui.checkout.cessionNote && (
-                <p class="secure-note">
-                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
-                    <path d="m9 12 2 2 4-4" />
-                  </svg>
-                  <span>{ui.checkout.cessionNote}</span>
-                </p>
-              )
-            }
+            {ui.checkout.secureNote && <CheckoutNote icon="lock" text={ui.checkout.secureNote} />}
+            {ui.checkout.cessionNote && <CheckoutNote icon="shield" text={ui.checkout.cessionNote} />}
           </div>
 
           <div class="form-status" data-form-status role="status" aria-live="polite"></div>
@@ -280,7 +261,7 @@ const [enrollmentDeadline, ...programDates] = ui.checkout.datesItems;
   import { fetchProgram } from '../lib/program-client';
   import { funnel } from '../lib/funnel-client';
   import { type CheckoutSession, type CustomerData } from '../lib/bold-checkout';
-  import { discountedReference, formatAmount, formatPrice, includesVat, submitLabel } from '../lib/price-presentation';
+  import { discountedReference, formatAmount, formatPrice, includesVat, submitLabel, withSignedAmount } from '../lib/price-presentation';
   import { billingFieldsView } from '../lib/billing-fields';
   import {
     buttonView,
@@ -536,6 +517,7 @@ const [enrollmentDeadline, ...programDates] = ui.checkout.datesItems;
     document.addEventListener('squai:checkout-session', (event) => {
       const session = (event as CustomEvent<CheckoutSession>).detail;
       funnel.submit(session.currency);
+      prices = withSignedAmount(prices, session);
       showPrice(session.amount, session.currency);
 
       // Prellena el formulario de Bold con lo que la persona ya escribio.
@@ -760,8 +742,6 @@ const [enrollmentDeadline, ...programDates] = ui.checkout.datesItems;
     text-underline-offset: 2px;
   }
   .consent-label a:hover { color: var(--periwinkle-11); }
-  .secure-note { display: flex; align-items: center; gap: 0.5rem; margin: 0; font-size: 14px; line-height: 1.43; color: var(--neutral-11); }
-  .secure-note svg { flex: none; color: var(--periwinkle-11); }
   .one-signup :global(.field-error:empty) { margin-top: calc(var(--group-gap) * -1); }
   @media (min-width: 640px) {
     :global(.form-submit .btn-block .btn-text) { flex: initial; }

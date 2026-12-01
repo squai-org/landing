@@ -2,7 +2,8 @@ export interface SubmitConditions {
   submitting: boolean;
   turnstileOk: boolean;
   consentsOk: boolean;
+  requiresConsents: boolean;
 }
 
-export const submitDisabled = (kind: string, { submitting, turnstileOk, consentsOk }: SubmitConditions): boolean =>
-  submitting || !turnstileOk || (kind !== 'checkout' && !consentsOk);
+export const submitDisabled = ({ submitting, turnstileOk, consentsOk, requiresConsents }: SubmitConditions): boolean =>
+  submitting || !turnstileOk || (requiresConsents && !consentsOk);

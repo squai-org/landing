@@ -467,7 +467,7 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
     const turnstileOk = !widget || Boolean(token?.value);
     const consentOk = Array.from(consents).every((consent) => consent.checked);
     const submitting = submit.getAttribute('aria-busy') === 'true';
-    submit.disabled = submitDisabled(form.dataset.form ?? '', { submitting, turnstileOk, consentsOk: consentOk });
+    submit.disabled = submitDisabled({ submitting, turnstileOk, consentsOk: consentOk, requiresConsents: form.dataset.requiresConsents === 'true' });
   };
 
   const resetTurnstile = (form: HTMLFormElement) => {

@@ -58,7 +58,7 @@ describe('Mentores: sello, cita, rol y bio', () => {
 describe('Que vas a lograr: componente', () => {
   it('se identifica y se etiqueta con su titulo', async () => {
     const source = await read('src/components/OneOutcomes.astro');
-    expect(source).toContain('id="logros"');
+    expect(source).toContain('id={ONE_OUTCOMES_ID}');
     expect(source).toContain('aria-labelledby="one-outcomes-title"');
     expect(source).toContain('id="one-outcomes-title"');
   });

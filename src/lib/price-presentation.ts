@@ -40,6 +40,8 @@ export const heroChipText = (input: { prices: Amounts; reference: Amounts; curre
   return discounted && input.offer ? `${input.offer} ${price}` : price;
 };
 
+export const withSignedAmount = (prices: Amounts, signed: SignedAmount): Amounts => ({ ...prices, [signed.currency]: signed.amount });
+
 export const submitLabel = (label: string, prices: Amounts, currency: string, signed?: SignedAmount): string => {
   const amount = signed?.amount ?? prices[currency];
   return amount === undefined ? label : `${label} ${formatPrice(amount, signed?.currency ?? currency)}`;

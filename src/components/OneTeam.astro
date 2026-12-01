@@ -3,6 +3,7 @@ import { getImage } from 'astro:assets';
 import Button from './Button.astro';
 import OneBackdrop from './OneBackdrop.astro';
 import { getSiteContent, type Service } from '../lib/content';
+import { ONE_TEAM_ID } from '../config/one';
 import { teamImages } from '../lib/team-photos';
 import '../styles/one-sections.css';
 
@@ -43,7 +44,7 @@ const cardStyles = [
 
 {
   mentors.length > 0 && (
-    <section id="equipo-one" class="one-team one-u" aria-labelledby="one-team-title" data-header-tone="brand">
+    <section id={ONE_TEAM_ID} class="one-team one-u" aria-labelledby="one-team-title" data-header-tone="brand">
       <OneBackdrop shape="hero" colors={['#ffd688', '#fedea0']} opacities={[0.7, 0.8]} flip="x" small />
 
       <div class="one-team-content">
@@ -108,7 +109,7 @@ const cardStyles = [
         </ul>
 
         <div class="one-team-cta">
-          <Button variant="dark" arrow href={`#${cta.target}`} data-scroll-to={cta.target} data-cta-origin="equipo-one">{cta.label}</Button>
+          <Button variant="dark" arrow href={`#${cta.target}`} data-scroll-to={cta.target} data-cta-origin={ONE_TEAM_ID}>{cta.label}</Button>
         </div>
       </div>
     </section>

@@ -32,6 +32,13 @@ En Umami: Funnels → Create funnel, ventana de 1 día, con estos pasos en orden
 
 `bold_close` no es un paso: se usa aparte para medir cuántos abandonan en el modal. Para ver el origen que más convierte, segmentar el paso 1 por la propiedad `origin`.
 
+## Orígenes permitidos en la CSP
+
+`src/integrations/csp-headers.mjs` agrega estos orígenes a la política (no se escriben a mano en `public/_headers`):
+
+- Umami Cloud: el script se sirve desde `https://cloud.umami.is` (`script-src`) y envía los datos a `https://gateway.umami.is` (`connect-src`) por defecto. Fuente: https://docs.umami.is/docs/bypass-ad-blockers
+- Microsoft Clarity: la guía oficial de CSP pide permitir `https://*.clarity.ms` y `https://c.bing.com` en `script-src`, `connect-src` e `img-src`. Fuente: https://learn.microsoft.com/en-us/clarity/setup-and-installation/clarity-csp
+
 ## Antes de mergear a `main`
 
 - Desactivar las cookies de Clarity en su panel (Settings → Setup).

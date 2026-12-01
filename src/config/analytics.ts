@@ -3,5 +3,6 @@ export const analytics = {
   clarityProjectId: 'zlzmfey1aw',
   umamiScriptUrl: 'https://cloud.umami.is/script.js',
   clarityTagUrl: 'https://www.clarity.ms/tag/',
+  providers: ['Umami', 'Microsoft Clarity'],
   pages: ['/servicios/squai-one', '/gracias'],
 };
