@@ -71,6 +71,41 @@ describe('textos del selector de moneda', () => {
   });
 });
 
+describe('texto de IVA incluido', () => {
+  it('viene del contenido y el esquema lo exige', async () => {
+    const site = await loadSite();
+    const { vatIncluded: _omitted, ...investment } = site.ui.checkout.investment;
+    const incomplete = { ...site, ui: { ...site.ui, checkout: { ...site.ui.checkout, investment } } };
+
+    expect(site.ui.checkout.investment.vatIncluded).toEqual(expect.any(String));
+    expect(siteSchema.safeParse(incomplete).success).toBe(false);
+  });
+
+  it('se puede editar en Pages CMS junto a los textos de inversion', async () => {
+    const pages = await readFile(path.join(root, '.pages.yml'), 'utf8');
+    const investmentNode = pages.slice(pages.indexOf('label: Sección de inscripción'));
+
+    expect(investmentNode.slice(investmentNode.indexOf('- name: investment'))).toContain('- name: vatIncluded');
+  });
+});
+
+describe('nota de cesion y devolucion', () => {
+  it('viene del contenido y el esquema la acepta', async () => {
+    const site = await loadSite();
+
+    expect(site.ui.checkout.cessionNote).toEqual(expect.any(String));
+    expect(site.ui.checkout.cessionNote).not.toHaveLength(0);
+  });
+
+  it('se puede editar en Pages CMS junto al pago seguro', async () => {
+    const pages = await readFile(path.join(root, '.pages.yml'), 'utf8');
+    const checkoutNode = pages.slice(pages.indexOf('label: Sección de inscripción'));
+
+    expect(checkoutNode).toContain('- name: cessionNote');
+    expect(checkoutNode.indexOf('- name: cessionNote')).toBeGreaterThan(checkoutNode.indexOf('- name: secureNote'));
+  });
+});
+
 describe('textos del estado de ventas', () => {
   it('"Proximamente" e "Inscripciones cerradas" vienen del contenido', async () => {
     const site = await loadSite();

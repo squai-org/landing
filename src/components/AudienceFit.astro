@@ -239,6 +239,8 @@ const pairFor = (index: number) => photoPairs[index % photoPairs.length]!;
     background: var(--periwinkle-12);
     color: var(--canvas);
   }
+  :global(.one-hero-band:has(~ .one-fit)) { background: var(--periwinkle-12); }
+  :global(.one-hero-band) ~ .one-fit { margin-top: 0; border-radius: 0; }
   .one-fit-content {
     position: sticky;
     top: calc(var(--fit-overflow, 0px) * -1);

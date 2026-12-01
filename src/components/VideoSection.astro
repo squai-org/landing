@@ -3,6 +3,7 @@ import Button from './Button.astro';
 import OneBackdrop from './OneBackdrop.astro';
 import { youtubeEmbedUrl } from '../lib/youtube';
 import type { Service } from '../lib/content';
+import { ONE_VIDEO_ID } from '../config/one';
 import '../styles/one-sections.css';
 
 interface Props {
@@ -16,7 +17,7 @@ const playerArt = '/illustrations/pasos/paso-4.svg';
 const peeps = ['/illustrations/peeps/peep-standing-14.svg', '/illustrations/peeps/peep-standing-30.svg'] as const;
 ---
 
-<section id="presentacion" class="video-section one-u" aria-labelledby="video-title" data-header-tone="light">
+<section id={ONE_VIDEO_ID} class="video-section one-u" aria-labelledby="video-title" data-header-tone="light">
   <OneBackdrop shape="faq" colors={['#FFFFFF']} opacities={[0.7]} flip="x" align="xMaxYMin" />
 
   <div class="video-heading">
@@ -31,7 +32,7 @@ const peeps = ['/illustrations/peeps/peep-standing-14.svg', '/illustrations/peep
       {
         video.cta && (
           <div class="video-cta">
-            <Button variant="dark" arrow href={`#${video.cta.target}`} data-scroll-to={video.cta.target}>{video.cta.label}</Button>
+            <Button variant="dark" arrow href={`#${video.cta.target}`} data-scroll-to={video.cta.target} data-cta-origin={ONE_VIDEO_ID}>{video.cta.label}</Button>
           </div>
         )
       }
@@ -127,10 +128,11 @@ const peeps = ['/illustrations/peeps/peep-standing-14.svg', '/illustrations/peep
     position: relative;
     z-index: 0;
     width: 100%;
-    padding-top: var(--section-py);
-    padding-bottom: calc(var(--section-py) + var(--edge-r));
+    margin-top: calc(var(--edge-r) * -1);
+    padding-top: calc(var(--section-py) + var(--edge-r));
+    padding-bottom: var(--section-py);
     overflow: hidden;
-    border-radius: var(--edge-r) var(--edge-r) 0 0;
+    border-radius: 0 0 var(--edge-r) var(--edge-r);
     background: var(--periwinkle-2);
     color: var(--midnight);
     scroll-margin-top: 4rem;

@@ -1,16 +1,19 @@
 ---
+import Button from './Button.astro';
 import OneBackdrop from './OneBackdrop.astro';
 import type { Service } from '../lib/content';
+import { ONE_OUTCOMES_ID } from '../config/one';
 import '../styles/one-sections.css';
 
 interface Props {
   outcomes: NonNullable<Service['outcomes']>;
+  cta: Service['cta'];
 }
 
-const { outcomes } = Astro.props;
+const { outcomes, cta } = Astro.props;
 ---
 
-<section id="logros" class="one-outcomes one-u" aria-labelledby="one-outcomes-title" data-header-tone="light">
+<section id={ONE_OUTCOMES_ID} class="one-outcomes one-u" aria-labelledby="one-outcomes-title" data-header-tone="light">
   <OneBackdrop shape="benefits" colors={['#fdebc9', '#FFFFFF']} opacities={[0.7, 0.85]} />
 
   <div class="one-outcomes-content">
@@ -35,6 +38,10 @@ const { outcomes } = Astro.props;
         }
       </ul>
     </div>
+
+    <div class="one-outcomes-actions">
+      <Button variant="dark" arrow href={`#${cta.target}`} data-scroll-to={cta.target} data-cta-origin={ONE_OUTCOMES_ID}>{cta.label}</Button>
+    </div>
   </div>
 </section>
 
@@ -58,7 +65,7 @@ const { outcomes } = Astro.props;
           entered = true;
           pills.forEach((pill, index) => animate(pill, { scale: 1, rotate: 0 }, { ...springs.outcomeLabel, delay: index * 0.072 }));
         },
-        { margin: '0px 0px -75% 0px' }
+        { margin: '0px 0px -10% 0px' }
       );
     }
 
@@ -147,6 +154,7 @@ const { outcomes } = Astro.props;
     margin: calc(var(--u) * 24) auto 0;
     aspect-ratio: 402 / 860;
   }
+  .one-outcomes-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 1rem; margin-top: calc(var(--u) * 24); }
   .one-outcomes-list { position: absolute; inset: 0; margin: 0; padding: 0; list-style: none; }
   .outcome-label {
     position: absolute;

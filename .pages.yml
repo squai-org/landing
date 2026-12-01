@@ -513,7 +513,7 @@ content:
                 description: Vacío usa el texto del botón principal.
                 type: string
               - name: supportSchedule
-                label: Línea de horario y oferta
+                label: Línea de inicio y horario
                 description: Si la llenas, reemplaza las fechas y el horario que salen de la base de datos.
                 type: string
               - name: supportOffer
@@ -2811,7 +2811,7 @@ content:
                         type: string
                         required: true
                       - name: datesItems
-                        label: Fechas
+                        label: Fechas (la primera es la fecha límite de inscripción y se muestra junto al cupo)
                         type: string
                         required: true
                         list:
@@ -2831,6 +2831,10 @@ content:
                         required: true
                       - name: secureNote
                         label: Nota de pago seguro bajo el botón
+                        type: string
+                        required: false
+                      - name: cessionNote
+                        label: Nota de cesión y devolución bajo el pago seguro
                         type: string
                         required: false
                       - name: thanks
@@ -2960,6 +2964,11 @@ content:
                           - name: referenceLabel
                             label: Etiqueta del Precio de referencia
                             description: La lee el lector de pantalla antes del precio tachado. El valor del precio se edita en Squai One → Inversión.
+                            type: string
+                            required: true
+                          - name: vatIncluded
+                            label: Texto de IVA incluido
+                            description: Se muestra junto al precio solo cuando la moneda elegida es COP.
                             type: string
                             required: true
                           - name: discountLabel

@@ -6,6 +6,7 @@ import OneCornerBlocks from './OneCornerBlocks.astro';
 import { slideMotionAt } from '../lib/session-carousel';
 import type { OneCornerPreset } from '../lib/one-corner-presets';
 import { getSiteContent, type Service } from '../lib/content';
+import { ONE_SYLLABUS_ID } from '../config/one';
 import '../styles/one-sections.css';
 
 interface Props {
@@ -33,7 +34,7 @@ const slideStyles: SlideStyle[] = [
 const { ui } = await getSiteContent();
 ---
 
-<section id="temario" class="syllabus one-u" aria-labelledby="syllabus-title" data-sessions data-header-tone="light">
+<section id={ONE_SYLLABUS_ID} class="syllabus one-u" aria-labelledby="syllabus-title" data-sessions data-header-tone="light">
   <header class="syllabus-header">
     <div class="syllabus-heading">
       <h2 id="syllabus-title" class="one-h2 syllabus-title">{syllabus.title}</h2>
@@ -96,6 +97,7 @@ const { ui } = await getSiteContent();
                   class="session-slide-link"
                   href={ctaHref}
                   data-scroll-to={cta.modal ? undefined : cta.target}
+                  data-cta-origin={cta.modal ? undefined : ONE_SYLLABUS_ID}
                   data-open-modal={cta.modal || undefined}
                   aria-label={`${cta.label}: ${item.t}`}
                 ></a>

@@ -29,7 +29,7 @@ interface PageCta {
 }
 const pageCtaFor = (): PageCta => {
   if (navModal) return { label: ui.navigation.contactCta, target: { 'data-open-modal': navModal } };
-  if (isSquaiOne) return { label: ui.navigation.oneCta, target: { href: '#inscripcion', 'data-scroll-to': 'inscripcion' } };
+  if (isSquaiOne) return { label: ui.navigation.oneCta, target: { href: '#inscripcion', 'data-scroll-to': 'inscripcion', 'data-cta-origin': 'header' } };
   return {
     label: ui.navigation.program,
     target: { href: '/#servicios', 'data-scroll-to': 'servicios' },
@@ -326,6 +326,7 @@ const pagePills = serviceNav
 
   @media (min-width: 1024px) and (max-width: 1279px) {
     .site-nav-list { gap: 8px; }
+    :global(html[data-service='squai-one']) .nav-pill { height: max(var(--pill-h), 44px); }
   }
 
   @media (min-width: 1280px) {

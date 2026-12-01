@@ -18,7 +18,7 @@
     "title": "Todos hablan de IA y no sabes por dónde empezar",
     "lead": "En 20 horas en vivo te enseñamos a usar la IA desde cero en las tareas que hoy te quitan tiempo.",
     "ctaLabel": "Quiero inscribirme",
-    "supportSchedule": "Inicia 26 de ene · Mar y jue 6:30 p. m. COL · 20% dto. hasta el 31 de dic ($440.000 COP / 147 USD)",
+    "supportSchedule": "Inicia 26 de ene · Mar y jue 6:30 p. m. COL",
     "note": "100% en vivo",
     "sticker": "Sin clases pregrabadas que nunca vas a ver",
     "photoAlt": "Mujer sonriente sostiene su portátil y mira hacia el título",
@@ -51,14 +51,14 @@
         "illustration": "/illustrations/datos/en-vivo.svg"
       },
       {
-        "title": "8 sesiones",
-        "description": "Martes y jueves, de 6:30 a 9:00 p. m. (hora de Colombia)",
-        "illustration": "/illustrations/incluye/incluye-1.svg"
-      },
-      {
         "title": "Sesiones grabadas",
         "description": "Si faltas a una, la ves después y te pones al día.",
         "illustration": "/illustrations/incluye/incluye-2.svg"
+      },
+      {
+        "title": "8 sesiones",
+        "description": "Martes y jueves, de 6:30 a 9:00 p. m. (hora de Colombia)",
+        "illustration": "/illustrations/incluye/incluye-1.svg"
       },
       {
         "title": "Grupo de máximo 30 personas",

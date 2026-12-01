@@ -106,7 +106,7 @@ describe('pagina de Squai One: contrato del formulario', () => {
     expect(placeholder('checkout-email')).toBe(placeholders?.email);
     expect(placeholder('checkout-phone')).toBe(placeholders?.phone);
 
-    const submitPanel = enclosingElement(form, 'data-sales-panel="form"', 'div');
+    const submitPanel = enclosingElement(form, 'class="form-submit"', 'div');
     expect(decodeHtml(submitPanel)).toContain(site.ui.checkout.secureNote);
     expect(submitPanel).toContain('<svg');
   });
@@ -173,7 +173,23 @@ describe('pagina de Squai One: contrato del formulario', () => {
     expect(terms).toBeGreaterThan(-1);
     expect(privacy).toBeGreaterThan(terms);
     if (widget !== -1) expect(widget).toBeGreaterThan(privacy);
-    expect(form.indexOf('data-consent-row')).toBeLessThan(form.indexOf('data-sales-panel="form"'));
+    expect(form.indexOf('data-consent-row')).toBeLessThan(form.indexOf('class="form-submit"'));
+  });
+
+  it('los campos de factura van despues del Turnstile para que el widget no se mueva al abrirlos', () => {
+    const group = enclosingElement(form, 'data-consent-row', 'div');
+
+    expect(group).toContain('data-billing-toggle');
+    expect(group).not.toContain('data-billing-fields');
+    expect(form.indexOf('data-billing-fields')).toBeGreaterThan(form.indexOf('data-consent-row'));
+    expect(form.indexOf('data-billing-fields')).toBeLessThan(form.indexOf('class="form-submit"'));
+  });
+
+  it('IVA incluido comparte fila con el Precio de referencia', () => {
+    const meta = enclosingElement(page, 'class="checkout-price-meta"', 'div');
+
+    expect(meta).toContain('data-vat-note');
+    if (page.includes('data-reference-offer')) expect(meta).toContain('data-reference-offer');
   });
 
   it('el Precio de referencia esta en la misma linea del Precio vigente y el descuento debajo', () => {
@@ -239,12 +255,23 @@ describe('pagina de Squai One: contrato del formulario', () => {
     expect(page.match(/data-bold-currency/g)).toHaveLength(1);
   });
 
-  it('los paneles de venta cubren el formulario, lo proximo y lo cerrado', () => {
-    const panels = openingTags(container, 'div').map((tag) => attribute(tag, 'data-sales-panel')).filter(Boolean);
-    const formPanel = enclosingElement(container, 'data-sales-panel="form"', 'div');
+  it('los paneles de venta cubren el formulario entero, lo proximo y lo cerrado', () => {
+    const panels = openingTags(container, '(?:div|form)').map((tag) => attribute(tag, 'data-sales-panel')).filter(Boolean);
+    const formPanel = enclosingElement(container, 'data-sales-panel="form"', 'form');
 
     expect(panels.sort()).toEqual(['closed', 'form', 'upcoming']);
+    expect(formPanel).toContain('id="checkout-form"');
     expect(submitButtons(formPanel)).toHaveLength(1);
+  });
+
+  it('los avisos de proximamente y cerrado quedan fuera del formulario que se oculta', () => {
+    const formPanel = enclosingElement(container, 'data-sales-panel="form"', 'form');
+
+    for (const status of ['upcoming', 'closed']) {
+      const notice = enclosingElement(container, `data-sales-panel="${status}"`, 'div');
+      expect(formPanel).not.toContain(notice);
+      expect(hasAttribute(firstTag(notice, 'div'), 'hidden')).toBe(true);
+    }
   });
 
   it('el estado del formulario se anuncia a los lectores de pantalla', () => {

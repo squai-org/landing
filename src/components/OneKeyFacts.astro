@@ -6,6 +6,7 @@ import OneCornerBlocks from './OneCornerBlocks.astro';
 import type { OneCornerPreset } from '../lib/one-corner-presets';
 import { slideMotionAt } from '../lib/session-carousel';
 import { getSiteContent, type Service } from '../lib/content';
+import { ONE_KEY_FACTS_ID } from '../config/one';
 import '../styles/one-sections.css';
 
 interface Props {
@@ -32,10 +33,15 @@ const cardStyles: CardStyle[] = [
 const { ui } = await getSiteContent();
 ---
 
-<section class="one-facts one-u" id="datos-clave" aria-labelledby="one-facts-title" data-sessions data-header-tone="light">
-  <div class="one-facts-heading">
-    <h2 id="one-facts-title" class="one-h2">{facts.title}</h2>
-    <p class="one-lead one-facts-lead">{facts.lead}</p>
+<section class="one-facts one-u" id={ONE_KEY_FACTS_ID} aria-labelledby="one-facts-title" data-sessions data-header-tone="light">
+  <div class="one-facts-header">
+    <div class="one-facts-heading">
+      <h2 id="one-facts-title" class="one-h2">{facts.title}</h2>
+      <p class="one-lead one-facts-lead">{facts.lead}</p>
+    </div>
+    <div class="one-facts-actions">
+      <Button variant="dark" arrow href={`#${service.cta.target}`} data-scroll-to={service.cta.target} data-cta-origin={ONE_KEY_FACTS_ID}>{service.cta.label}</Button>
+    </div>
   </div>
 
   <div class="one-facts-note">
@@ -93,6 +99,7 @@ const { ui } = await getSiteContent();
                     class="session-slide-link"
                     href={`#${service.cta.target}`}
                     data-scroll-to={service.cta.target}
+                    data-cta-origin={ONE_KEY_FACTS_ID}
                     aria-label={`${service.cta.label}: ${card.title}`}
                   />
 
@@ -125,16 +132,22 @@ const { ui } = await getSiteContent();
     background: #fff;
     color: var(--midnight);
   }
-  .one-facts:has(+ :global(.one-fit)) { padding-bottom: max(var(--books-pb), var(--edge-r)); }
-  .one-facts-heading {
+  .one-facts-header {
     display: flex;
     flex-direction: column;
+    align-items: center;
     gap: calc(var(--u) * 24);
     max-width: calc(var(--u) * 1280);
     margin: 0 auto calc(var(--u) * 24);
     padding: 0 var(--gutter);
+  }
+  .one-facts-heading {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--u) * 24);
     text-align: center;
   }
+  .one-facts-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 1rem; }
   .one-facts-heading h2 { color: var(--midnight); }
   .one-facts-lead { max-width: calc(var(--u) * 640); margin-inline: auto; color: var(--neutral-11); }
   .one-facts-note { padding: 0 var(--gutter); text-align: center; }
@@ -151,6 +164,15 @@ const { ui } = await getSiteContent();
     gap: calc(var(--u) * 8);
   }
 
+  @media (min-width: 1024px) {
+    .one-facts-header {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: start;
+    }
+    .one-facts-heading { grid-column: 2; }
+    .one-facts-actions { grid-column: 3; justify-content: flex-end; }
+  }
   @media (min-width: 992px) {
     .one-facts-arrows {
       top: 0;

@@ -6,6 +6,7 @@ import { endpoints } from '../config/endpoints';
 import { checkout } from '../config/checkout';
 import { ONE_HERO_ID } from '../config/one';
 import { getSiteContent, type Service } from '../lib/content';
+import { formatPrice, offerText } from '../lib/price-presentation';
 import persona from '../assets/one/persona-laptop.webp';
 import '../styles/one-sections.css';
 
@@ -23,6 +24,12 @@ const chips = (hero.supportSchedule ?? '')
   .map((label, index) => ({ label, variant: chipVariants[index] ?? 'offer' }));
 const cohortEndpoint = `${endpoints.checkoutProgram}/${checkout.program}`;
 const { ui } = await getSiteContent();
+const investment = service.investment;
+const referencePrices = investment?.referencePrice ?? {};
+const chipOffer = offerText(ui.checkout.investment, { percent: investment?.discountPercent, deadline: investment?.discountDeadline });
+const chipReserve = Object.entries(referencePrices)
+  .flatMap(([currency, amount]) => (amount === undefined ? [] : [`${chipOffer} ${formatPrice(amount, currency)}`.trim()]))
+  .reduce((longest, text) => (text.length > longest.length ? text : longest), '');
 ---
 
 <div class="one-hero-band one-u">
@@ -41,7 +48,7 @@ const { ui } = await getSiteContent();
       <h1 id="one-hero-title" class="one-h1 one-hero-title">{hero.title}</h1>
       <p class="one-hero-lead">{hero.lead}</p>
       <div class="one-hero-action">
-        <Button variant="dark" arrow href={`#${service.cta.target}`} data-scroll-to={service.cta.target}>{hero.ctaLabel ?? service.cta.label}</Button>
+        <Button variant="dark" arrow href={`#${service.cta.target}`} data-scroll-to={service.cta.target} data-cta-origin={ONE_HERO_ID}>{hero.ctaLabel ?? service.cta.label}</Button>
       </div>
       <ul class="one-hero-chips">
         {
@@ -61,6 +68,15 @@ const { ui } = await getSiteContent();
             </>
           )
         }
+        <li
+          class="one-hero-chip one-hero-chip-offer"
+          data-price-chip
+          data-price-endpoint={cohortEndpoint}
+          data-reference-prices={JSON.stringify(referencePrices)}
+          data-offer={chipOffer}
+          data-reserve={chipReserve}
+        >
+        </li>
         {hero.supportOffer && <li class="one-hero-chip one-hero-chip-offer">{hero.supportOffer}</li>}
       </ul>
     </div>
@@ -88,8 +104,10 @@ const { ui } = await getSiteContent();
 
 <script>
   import { showCohort } from '../lib/cohort-client';
+  import { showHeroPrice } from '../lib/hero-price-client';
 
   void showCohort();
+  void showHeroPrice({ querySelector: (selector) => document.querySelector<HTMLElement>(selector) });
 </script>
 
 <style>
@@ -137,7 +155,7 @@ const { ui } = await getSiteContent();
     display: flex;
     flex-wrap: wrap;
     gap: calc(var(--u) * 8);
-    max-width: min(100%, calc(var(--u) * 540));
+    max-width: min(100%, calc(var(--u) * 620));
     margin: calc(var(--u) * 14) 0 0;
     padding: 0;
     list-style: none;
@@ -162,6 +180,12 @@ const { ui } = await getSiteContent();
   .one-hero-chip-offer {
     background: var(--gold-9);
     color: var(--midnight);
+  }
+  .one-hero-chip[data-price-chip]:not([data-state='ready']) {
+    visibility: hidden;
+  }
+  .one-hero-chip[data-price-chip]:not([data-state='ready'])::before {
+    content: attr(data-reserve);
   }
   .one-hero-stage {
     position: relative;
@@ -308,7 +332,7 @@ const { ui } = await getSiteContent();
       height: calc(var(--u) * 1100);
     }
     .one-hero-chips {
-      max-width: min(100%, max(calc(var(--u) * 540), 480px));
+      max-width: min(100%, max(calc(var(--u) * 620), 560px));
     }
     .one-hero-stage {
       position: absolute;
