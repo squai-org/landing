@@ -96,6 +96,7 @@ const { ui } = await getSiteContent();
                   class="session-slide-link"
                   href={ctaHref}
                   data-scroll-to={cta.modal ? undefined : cta.target}
+                  data-cta-origin={cta.modal ? undefined : 'temario'}
                   data-open-modal={cta.modal || undefined}
                   aria-label={`${cta.label}: ${item.t}`}
                 ></a>

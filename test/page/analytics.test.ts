@@ -62,3 +62,23 @@ describe('politica de privacidad y analitica', () => {
     expect(titles.some((title) => title.includes('cookies y analítica'))).toBe(true);
   });
 });
+
+describe('CTA hacia la Inscripcion declaran su origen', () => {
+  const ctas = (html: string) => [...html.matchAll(/<a\b[^>]*data-scroll-to="inscripcion"[^>]*>/g)].map((match) => match[0]);
+  const originOf = (tag: string) => tag.match(/data-cta-origin="([^"]*)"/)?.[1];
+
+  it('cada CTA de squai-one lleva data-cta-origin', async () => {
+    const found = ctas(await readDist('servicios/squai-one.html'));
+
+    expect(found.length).toBeGreaterThan(0);
+    found.forEach((tag) => expect(originOf(tag), tag).toMatch(/^[a-z-]+$/));
+  });
+
+  it('el origen es la seccion que contiene el CTA o el header', async () => {
+    const html = await readDist('servicios/squai-one.html');
+    const sectionIds = new Set([...html.matchAll(/<section\b[^>]*\sid="([^"]+)"/g)].map((match) => match[1]));
+    const origins = new Set(ctas(html).map(originOf));
+
+    origins.forEach((origin) => expect(origin === 'header' || sectionIds.has(origin!), origin).toBe(true));
+  });
+});
