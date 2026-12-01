@@ -101,8 +101,8 @@ describe('Squai One: preguntas frecuentes por categoria', () => {
     expect(jsonLdNodes(page).find((node) => node['@type'] === 'FAQPage')).toBeDefined();
   });
 
-  it('no deja secciones duplicadas del orden de Notion', () => {
-    const ids = ['para-quien', 'como-funciona', 'temario', 'inscripcion', 'faq'];
+  it('no deja secciones duplicadas', () => {
+    const ids = ['para-quien', 'temario', 'como-funciona', 'inscripcion', 'faq'];
     const positions = ids.map((id) => page.indexOf(`id="${id}"`));
 
     expect(positions.every((position) => position > -1)).toBe(true);

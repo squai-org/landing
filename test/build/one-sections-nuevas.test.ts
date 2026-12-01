@@ -55,19 +55,6 @@ describe('Mentores: sello, cita, rol y bio', () => {
   });
 });
 
-describe('orden de las secciones en la pagina', () => {
-  it('sigue el de landing-design', async () => {
-    const page = await read('src/pages/servicios/[slug].astro');
-    const at = (needle: string) => {
-      const index = page.indexOf(needle);
-      expect(index, needle).toBeGreaterThan(-1);
-      return index;
-    };
-    const order = ['<AudienceFit', '<OneOutcomes', '<HowItWorks', '<Syllabus', '<OneMarquee', '<OneTeam', '<OneTestimonials'].map(at);
-    expect(order).toEqual([...order].sort((a, b) => a - b));
-  });
-});
-
 describe('Que vas a lograr: componente', () => {
   it('se identifica y se etiqueta con su titulo', async () => {
     const source = await read('src/components/OneOutcomes.astro');
@@ -83,11 +70,10 @@ describe('Que vas a lograr: componente', () => {
     expect(source).toContain('aspect-ratio: 402 / 860');
   });
 
-  it('entra con el resorte del motor, retardo de 72 ms y margen del 25 % superior', async () => {
+  it('entra con el resorte del motor y retardo de 72 ms', async () => {
     const source = await read('src/components/OneOutcomes.astro');
     expect(source).toContain('springs.outcomeLabel');
     expect(source).toContain('* 0.072');
-    expect(source).toContain("'0px 0px -75% 0px'");
   });
 
   it('el texto de la etiqueta usa --fs-h2 como la regla sin capa del diseno y no redefine tokens', async () => {

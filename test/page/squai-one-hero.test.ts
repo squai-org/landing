@@ -43,10 +43,20 @@ describe('hero y datos clave de Squai One', () => {
     const chips = [...html.matchAll(/<li class="one-hero-chip one-hero-chip-(\w+)"[^>]*>([^<]*)<\/li>/g)].map((match) => [match[1], decodeHtml(match[2] ?? '')]);
     const segments = (hero.supportSchedule ?? '').split('·').map((segment) => segment.trim()).filter(Boolean);
     const variants = ['start', 'schedule'];
+    expect(segments.length).toBeLessThanOrEqual(variants.length);
     expect(chips).toEqual([
-      ...segments.map((label, index) => [variants[index] ?? 'offer', label]),
+      ...segments.map((label, index) => [variants[index], label]),
+      ['offer', ''],
       ...(hero.supportOffer ? [['offer', hero.supportOffer]] : []),
     ]);
+  });
+
+  it('el chip de precio nace oculto, reserva su espacio y pide el precio al endpoint del Programa', () => {
+    const chip = /<li class="one-hero-chip one-hero-chip-offer"([^>]*data-price-chip[^>]*)>/.exec(html)?.[1] ?? '';
+    expect(chip).not.toBe('');
+    expect(decodeHtml(chip)).toContain('data-price-endpoint="/api/checkout/program/squai-one"');
+    expect(decodeHtml(chip)).toMatch(/data-reserve="[^"]+"/);
+    expect(chip).not.toContain('data-state');
   });
 
   it('las etiquetas del hero no llevan iconos', () => {
@@ -68,7 +78,7 @@ describe('hero y datos clave de Squai One', () => {
   });
 
   it('el hero no lleva chip de estado ni formas detras de la persona', () => {
-    const heroHtml = html.slice(html.indexOf('data-hero'), html.indexOf('id="datos-clave"'));
+    const heroHtml = html.slice(html.indexOf('data-hero'), html.indexOf('</section>', html.indexOf('data-hero')));
     expect(heroHtml).not.toContain('data-program-status');
     expect(heroHtml).not.toMatch(/one-hero-(arch|block)/);
   });

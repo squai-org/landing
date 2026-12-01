@@ -17,8 +17,8 @@ describe('Squai One: para quien es, como funciona y temario', () => {
     page = await readFile(path.join(dist, 'servicios/squai-one.html'), 'utf8');
   });
 
-  it('muestra las tres secciones en el orden de Notion', () => {
-    const order = ['para-quien', 'como-funciona', 'temario'].map((id) => page.indexOf(`<section id="${id}"`));
+  it('muestra las tres secciones en el orden: Es para ti, temario y como funciona', () => {
+    const order = ['para-quien', 'temario', 'como-funciona'].map((id) => page.indexOf(`<section id="${id}"`));
 
     expect(order.every((index) => index > -1)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
