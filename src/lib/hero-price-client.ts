@@ -1,0 +1,22 @@
+import { heroChipText } from './price-presentation';
+import { fetchProgram } from './program-client';
+
+export const showHeroPrice = async (root: ParentNode = document): Promise<void> => {
+  const chip = root.querySelector<HTMLElement>('[data-price-chip]');
+  const endpoint = chip?.dataset.priceEndpoint;
+  if (!chip || !endpoint) return;
+
+  const program = await fetchProgram(endpoint);
+  if (!program?.defaultCurrency) return;
+
+  const text = heroChipText({
+    prices: program.prices ?? {},
+    reference: JSON.parse(chip.dataset.referencePrices ?? '{}'),
+    currency: program.defaultCurrency,
+    offer: chip.dataset.offer ?? '',
+  });
+  if (!text) return;
+
+  chip.textContent = text;
+  chip.dataset.state = 'ready';
+};
