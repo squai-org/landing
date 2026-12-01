@@ -71,6 +71,24 @@ describe('textos del selector de moneda', () => {
   });
 });
 
+describe('texto de IVA incluido', () => {
+  it('viene del contenido y el esquema lo exige', async () => {
+    const site = await loadSite();
+    const { vatIncluded: _omitted, ...investment } = site.ui.checkout.investment;
+    const incomplete = { ...site, ui: { ...site.ui, checkout: { ...site.ui.checkout, investment } } };
+
+    expect(site.ui.checkout.investment.vatIncluded).toEqual(expect.any(String));
+    expect(siteSchema.safeParse(incomplete).success).toBe(false);
+  });
+
+  it('se puede editar en Pages CMS junto a los textos de inversion', async () => {
+    const pages = await readFile(path.join(root, '.pages.yml'), 'utf8');
+    const investmentNode = pages.slice(pages.indexOf('label: Sección de inscripción'));
+
+    expect(investmentNode.slice(investmentNode.indexOf('- name: investment'))).toContain('- name: vatIncluded');
+  });
+});
+
 describe('textos del estado de ventas', () => {
   it('"Proximamente" e "Inscripciones cerradas" vienen del contenido', async () => {
     const site = await loadSite();
