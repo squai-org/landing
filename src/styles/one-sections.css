@@ -463,6 +463,10 @@
   }
 }
 
+@media (pointer: coarse) {
+  .session-slide-link { display: none; }
+}
+
 @media (min-width: 992px) {
   .session-slide-bg,
   .session-slide-body { min-height: calc(var(--u) * 660); }
