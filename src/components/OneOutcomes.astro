@@ -39,7 +39,7 @@ const { outcomes, cta } = Astro.props;
     </div>
 
     <div class="one-outcomes-actions">
-      <Button variant="dark" arrow href={`#${cta.target}`} data-scroll-to={cta.target}>{cta.label}</Button>
+      <Button variant="dark" arrow href={`#${cta.target}`} data-scroll-to={cta.target} data-cta-origin="logros">{cta.label}</Button>
     </div>
   </div>
 </section>

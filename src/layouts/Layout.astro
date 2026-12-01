@@ -93,6 +93,7 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
   import { bindFloatLift } from '../lib/float-lift-client';
   import { markSectionJump } from '../lib/header-visibility-client';
   import { startAnalytics } from '../lib/analytics-client';
+  import { funnel } from '../lib/funnel-client';
   import { submitDisabled } from '../lib/form-availability';
   import type { AnalyticsSettings } from '../lib/analytics';
 
@@ -104,6 +105,10 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
     ? JSON.parse(document.body.dataset.analytics)
     : undefined;
   if (analyticsSettings) startAnalytics(analyticsSettings, location.hostname, document);
+  document.addEventListener('click', (event) => {
+    const origin = (event.target as Element).closest<HTMLElement>('[data-cta-origin]')?.dataset.ctaOrigin;
+    if (origin) funnel.ctaClick(origin);
+  });
 
   initMotion();
   bindFloatLift();

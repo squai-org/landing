@@ -48,7 +48,7 @@ const chipReserve = Object.entries(referencePrices)
       <h1 id="one-hero-title" class="one-h1 one-hero-title">{hero.title}</h1>
       <p class="one-hero-lead">{hero.lead}</p>
       <div class="one-hero-action">
-        <Button variant="dark" arrow href={`#${service.cta.target}`} data-scroll-to={service.cta.target}>{hero.ctaLabel ?? service.cta.label}</Button>
+        <Button variant="dark" arrow href={`#${service.cta.target}`} data-scroll-to={service.cta.target} data-cta-origin={ONE_HERO_ID}>{hero.ctaLabel ?? service.cta.label}</Button>
       </div>
       <ul class="one-hero-chips">
         {

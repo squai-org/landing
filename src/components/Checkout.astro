@@ -111,7 +111,7 @@ const [enrollmentDeadline, ...programDates] = ui.checkout.datesItems;
           </fieldset>
         </div>
 
-        <form id="checkout-form" data-form="checkout" data-endpoint={endpoints.checkoutSession} novalidate>
+        <form id="checkout-form" data-form="checkout" data-sales-panel="form" data-endpoint={endpoints.checkoutSession} novalidate>
           <input type="hidden" name="program" value={checkout.program} />
           <p class="form-instructions"><span aria-hidden="true">*</span> {ui.forms.required}</p>
 
@@ -205,7 +205,7 @@ const [enrollmentDeadline, ...programDates] = ui.checkout.datesItems;
             <Turnstile action="checkout" />
           </div>
 
-          <div class="form-submit" data-sales-panel="form">
+          <div class="form-submit">
             <Button variant="primary" type="submit" block arrow>{labels.reserve}</Button>
             {
               ui.checkout.secureNote && (
@@ -231,17 +231,16 @@ const [enrollmentDeadline, ...programDates] = ui.checkout.datesItems;
             }
           </div>
 
-          <div class="sales-notice" data-sales-panel="upcoming" hidden>
-            <p class="sales-notice-title">{ui.checkout.status.upcomingTitle}</p>
-            <p class="one-small">{ui.checkout.status.upcomingBody}</p>
-          </div>
-          <div class="sales-notice" data-sales-panel="closed" hidden>
-            <p class="sales-notice-title">{ui.checkout.status.closedTitle}</p>
-            <p class="one-small">{ui.checkout.status.closedBody}</p>
-          </div>
-
           <div class="form-status" data-form-status role="status" aria-live="polite"></div>
         </form>
+        <div class="sales-notice" data-sales-panel="upcoming" hidden>
+          <p class="sales-notice-title">{ui.checkout.status.upcomingTitle}</p>
+          <p class="one-small">{ui.checkout.status.upcomingBody}</p>
+        </div>
+        <div class="sales-notice" data-sales-panel="closed" hidden>
+          <p class="sales-notice-title">{ui.checkout.status.closedTitle}</p>
+          <p class="one-small">{ui.checkout.status.closedBody}</p>
+        </div>
       </div>
     </div>
 
@@ -279,6 +278,7 @@ const [enrollmentDeadline, ...programDates] = ui.checkout.datesItems;
 <script>
   import { openBoldCheckout } from '../lib/bold-library';
   import { fetchProgram } from '../lib/program-client';
+  import { funnel } from '../lib/funnel-client';
   import { type CheckoutSession, type CustomerData } from '../lib/bold-checkout';
   import { discountedReference, formatAmount, formatPrice, includesVat, submitLabel } from '../lib/price-presentation';
   import { billingFieldsView } from '../lib/billing-fields';
@@ -436,6 +436,7 @@ const [enrollmentDeadline, ...programDates] = ui.checkout.datesItems;
       try {
         const redirectionUrl = `${window.location.origin}${root.dataset.returnPath ?? '/'}`;
         await openBoldCheckout(root.dataset.libraryUrl ?? '', current.session, redirectionUrl, current.customer);
+        funnel.boldOpen();
         showError('');
       } catch {
         showError(feedback.checkoutError);
@@ -475,6 +476,7 @@ const [enrollmentDeadline, ...programDates] = ui.checkout.datesItems;
     // Bold avisa por postMessage cuando el comprador cierra el modal.
     window.addEventListener('message', (event) => {
       if (event.origin !== boldOrigin || event.data?.type !== 'BOLD_CHECKOUT_EVENT') return;
+      funnel.boldClose();
       step('closed');
     });
 
@@ -499,8 +501,20 @@ const [enrollmentDeadline, ...programDates] = ui.checkout.datesItems;
     documentTypeInput?.addEventListener('input', syncBillingFields);
     syncBillingFields();
 
+    const touched = (event: Event) => {
+      if (event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement || event.target instanceof HTMLTextAreaElement) {
+        funnel.formStart(event.target.name);
+      }
+    };
+    form?.addEventListener('input', touched);
+    form?.addEventListener('change', touched);
     form?.addEventListener('input', edited);
     form?.addEventListener('change', edited);
+    new IntersectionObserver((entries, observer) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      funnel.checkoutView();
+      observer.disconnect();
+    }).observe(root);
     currencyInputs.forEach((input) =>
       input.addEventListener('change', (event) => {
         showSelectedPrice();
@@ -521,6 +535,7 @@ const [enrollmentDeadline, ...programDates] = ui.checkout.datesItems;
     // El Layout envia este evento cuando /api/checkout/session responde bien.
     document.addEventListener('squai:checkout-session', (event) => {
       const session = (event as CustomEvent<CheckoutSession>).detail;
+      funnel.submit(session.currency);
       showPrice(session.amount, session.currency);
 
       // Prellena el formulario de Bold con lo que la persona ya escribio.
