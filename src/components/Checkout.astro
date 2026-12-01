@@ -23,7 +23,7 @@ import { checkout, CURRENCIES, type Currency } from '../config/checkout';
 import { endpoints } from '../config/endpoints';
 import { legalPaths } from '../config/legal';
 import { getSiteContent } from '../lib/content';
-import { fillTemplate } from '../lib/template';
+import { offerText } from '../lib/price-presentation';
 import '../styles/one-sections.css';
 
 interface Props {
@@ -34,9 +34,7 @@ const { investment } = Astro.props;
 const { ui, labels } = await getSiteContent();
 const referencePrices = investment?.referencePrice ?? {};
 const hasReference = Object.values(referencePrices).some((amount) => amount !== undefined);
-const discountText = investment?.discountPercent ? fillTemplate(ui.checkout.investment.discountLabel, { percent: String(investment.discountPercent) }) : '';
-const deadlineText = investment?.discountDeadline ? fillTemplate(ui.checkout.investment.deadlineLabel, { date: investment.discountDeadline }) : '';
-const offerText = [discountText, deadlineText].filter(Boolean).join(' ');
+const offer = offerText(ui.checkout.investment, { percent: investment?.discountPercent, deadline: investment?.discountDeadline });
 const billing = ui.checkout.billing;
 const currencyLabels: Record<Currency, string> = { COP: ui.checkout.currency.cop, USD: ui.checkout.currency.usd };
 ---
@@ -95,9 +93,9 @@ const currencyLabels: Record<Currency, string> = { COP: ui.checkout.currency.cop
                       <span data-reference-amount />
                     </s>
                   </p>
-                  {offerText && (
+                  {offer && (
                     <p class="checkout-discount-line">
-                      <strong>{offerText}</strong>
+                      <strong>{offer}</strong>
                     </p>
                   )}
                 </div>
@@ -260,7 +258,7 @@ const currencyLabels: Record<Currency, string> = { COP: ui.checkout.currency.cop
   import { openBoldCheckout } from '../lib/bold-library';
   import { fetchProgram } from '../lib/program-client';
   import { type CheckoutSession, type CustomerData } from '../lib/bold-checkout';
-  import { discountedReference } from '../lib/reference-price';
+  import { discountedReference, formatAmount, formatPrice } from '../lib/price-presentation';
   import { billingFieldsView } from '../lib/billing-fields';
   import {
     buttonView,
@@ -283,8 +281,6 @@ const currencyLabels: Record<Currency, string> = { COP: ui.checkout.currency.cop
     const form = root.querySelector<HTMLFormElement>('[data-form="checkout"]');
     const priceSlot = document.querySelector<HTMLElement>('[data-bold-price]');
     const currencySlot = document.querySelector<HTMLElement>('[data-bold-currency]');
-
-    const formatAmount = (amount: number) => `$${new Intl.NumberFormat('es-CO', { maximumFractionDigits: 0 }).format(amount)}`;
 
     const showPrice = (amount: number, currency: string) => {
       if (priceSlot) {
@@ -315,7 +311,7 @@ const currencyLabels: Record<Currency, string> = { COP: ui.checkout.currency.cop
       if (!referenceOffer) return;
       const listed = discountedReference(referencePrices, prices, currency);
       referenceOffer.hidden = listed === undefined;
-      if (listed !== undefined && referenceAmountSlot) referenceAmountSlot.textContent = `${formatAmount(listed)} ${currency}`;
+      if (listed !== undefined && referenceAmountSlot) referenceAmountSlot.textContent = formatPrice(listed, currency);
     };
 
     const showSelectedPrice = () => {
