@@ -326,6 +326,7 @@ const pagePills = serviceNav
 
   @media (min-width: 1024px) and (max-width: 1279px) {
     .site-nav-list { gap: 8px; }
+    :global(html[data-service='squai-one']) .nav-pill { height: max(var(--pill-h), 44px); }
   }
 
   @media (min-width: 1280px) {

@@ -801,6 +801,12 @@ const [enrollmentDeadline, ...programDates] = ui.checkout.datesItems;
     .checkout-vat-note { grid-column: 1 / -1; }
     .checkout-discount-line { grid-column: 1 / -1; justify-self: start; }
   }
+  @media (min-width: 1024px) and (max-width: 1366px) {
+    .checkout-card .one-signup-row > :global(.field-group) { justify-content: flex-end; }
+  }
+  @media (pointer: coarse) {
+    .checkout-consents, .checkout-billing { gap: 1.5rem; }
+  }
   @media (prefers-reduced-motion: reduce) {
     .price-amount[data-state='loading'], .form-status::before { animation: none; }
   }
