@@ -95,7 +95,7 @@ const schemas = [
 
   {service.beforeSignup && <OneRequirements beforeSignup={service.beforeSignup} />}
 
-  {service.outcomes && <OneOutcomes outcomes={service.outcomes} />}
+  {service.outcomes && <OneOutcomes outcomes={service.outcomes} cta={service.cta} />}
 
   {service.howItWorks && <HowItWorks flow={service.howItWorks} cta={service.cta} />}
 

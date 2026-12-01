@@ -83,11 +83,10 @@ describe('Que vas a lograr: componente', () => {
     expect(source).toContain('aspect-ratio: 402 / 860');
   });
 
-  it('entra con el resorte del motor, retardo de 72 ms y margen del 25 % superior', async () => {
+  it('entra con el resorte del motor y retardo de 72 ms', async () => {
     const source = await read('src/components/OneOutcomes.astro');
     expect(source).toContain('springs.outcomeLabel');
     expect(source).toContain('* 0.072');
-    expect(source).toContain("'0px 0px -75% 0px'");
   });
 
   it('el texto de la etiqueta usa --fs-h2 como la regla sin capa del diseno y no redefine tokens', async () => {

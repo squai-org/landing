@@ -51,14 +51,14 @@
         "illustration": "/illustrations/datos/en-vivo.svg"
       },
       {
-        "title": "8 sesiones",
-        "description": "Martes y jueves, de 6:30 a 9:00 p. m. (hora de Colombia)",
-        "illustration": "/illustrations/incluye/incluye-1.svg"
-      },
-      {
         "title": "Sesiones grabadas",
         "description": "Si faltas a una, la ves después y te pones al día.",
         "illustration": "/illustrations/incluye/incluye-2.svg"
+      },
+      {
+        "title": "8 sesiones",
+        "description": "Martes y jueves, de 6:30 a 9:00 p. m. (hora de Colombia)",
+        "illustration": "/illustrations/incluye/incluye-1.svg"
       },
       {
         "title": "Grupo de máximo 30 personas",
