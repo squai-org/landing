@@ -3150,6 +3150,16 @@ content:
                     label: Correo de contacto
                     type: string
                     required: true
+              - name: whatsapp
+                label: Webhook de WhatsApp
+                description: Distinto del botón flotante del sitio. Es la respuesta automática que recibe quien escribe al número de eventos de Squai.
+                type: object
+                required: true
+                fields:
+                  - name: autoReply
+                    label: Mensaje de respuesta automática
+                    type: text
+                    required: true
       - name: titulos-compartidos
         label: Títulos compartidos
         description: Títulos que se repiten igual en las tres páginas de servicio y en las legales.

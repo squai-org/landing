@@ -269,6 +269,7 @@ export const siteSchema = z.object({
     emailLabel: text,
   }),
   company: z.object({ legalName: text, nit: text, address: text, phone: text, contact: text }),
+  whatsapp: z.object({ autoReply: text }),
   legal: z.object({ terms: legalPage, privacy: legalPage }),
   ui: z.object({
     navigation: z.object({ home: text, open: text, close: text, main: text, program: text, contactCta: text, oneCta: text, oneHome: text, servicesSubmenu: text, menuLabel: text, closeLabel: text }),
