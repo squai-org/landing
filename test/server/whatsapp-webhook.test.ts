@@ -2,12 +2,13 @@ import { createExecutionContext, env, waitOnExecutionContext } from 'cloudflare:
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import app from '../../src/server/index';
 import copies from '../../src/content/copies.json';
+import { whatsapp } from '../../src/config/whatsapp';
 
 const APP_SECRET = 'app-secret-de-prueba';
 const ACCESS_TOKEN = 'access-token-de-prueba';
 const PHONE_NUMBER_ID = '1234567890';
 const URL = 'https://squai.io/api/whatsapp/webhook';
-const MAX_BODY_BYTES = 64 * 1024;
+const MAX_BODY_BYTES = whatsapp.maxWebhookBodyBytes;
 
 const configured = {
   ...env,
@@ -81,7 +82,7 @@ const post = async (
 const postPayload = (data: object, options?: Parameters<typeof post>[1]) => post(JSON.stringify(data), options);
 
 const graphCalls = (spy: MockInstance<typeof fetch>) =>
-  spy.mock.calls.filter(([input]) => String(input instanceof Request ? input.url : input).startsWith('https://graph.facebook.com'));
+  spy.mock.calls.filter(([input]) => String(input instanceof Request ? input.url : input).startsWith(whatsapp.graphApiOrigin));
 
 const sent = (spy: MockInstance<typeof fetch>) =>
   graphCalls(spy).map(([input, init]) => {
@@ -114,7 +115,7 @@ describe('POST /api/whatsapp/webhook', () => {
 
     expect(res.status).toBe(200);
     const [call] = sent(fetchSpy) as [ReturnType<typeof sent>[number]];
-    expect(call.url).toBe(`https://graph.facebook.com/v25.0/${PHONE_NUMBER_ID}/messages`);
+    expect(call.url).toBe(`${whatsapp.graphApiOrigin}/${whatsapp.graphApiVersion}/${PHONE_NUMBER_ID}/messages`);
     expect(call.headers.get('Authorization')).toBe(`Bearer ${ACCESS_TOKEN}`);
     expect(call.body).toEqual({
       messaging_product: 'whatsapp',
@@ -245,6 +246,83 @@ describe('POST /api/whatsapp/webhook', () => {
 
     expect(res.status).toBe(413);
     expect(sent(fetchSpy)).toHaveLength(0);
+  });
+
+  it('rechaza con 413 un cuerpo en streaming sin Content-Length que supera 64 KB', async () => {
+    const chunk = new Uint8Array(MAX_BODY_BYTES / 4).fill(120);
+    let pulls = 0;
+    const stream = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        pulls += 1;
+        if (pulls > 8) return controller.close();
+        controller.enqueue(chunk);
+      },
+    });
+    const ctx = createExecutionContext();
+
+    const res = await app.request(
+      URL,
+      { method: 'POST', headers: { 'X-Hub-Signature-256': 'sha256=invalida' }, body: stream, duplex: 'half' } as RequestInit,
+      configured,
+      ctx
+    );
+    await waitOnExecutionContext(ctx);
+
+    expect(res.status).toBe(413);
+    expect(pulls).toBeLessThan(8);
+    expect(sent(fetchSpy)).toHaveLength(0);
+  });
+
+  it('rechaza con 413 por Content-Length declarado mayor a 64 KB', async () => {
+    const ctx = createExecutionContext();
+
+    const res = await app.request(
+      URL,
+      { method: 'POST', headers: { 'Content-Length': String(MAX_BODY_BYTES + 1) }, body: 'x' },
+      configured,
+      ctx
+    );
+    await waitOnExecutionContext(ctx);
+
+    expect(res.status).toBe(413);
+    expect(sent(fetchSpy)).toHaveLength(0);
+  });
+
+  it('verifica la firma sobre los bytes crudos, no sobre texto re-codificado', async () => {
+    const bytes = new Uint8Array([...new TextEncoder().encode('{"object":"x","a":"'), 0xff, 0xfe, 0x22, 0x7d]);
+    const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(APP_SECRET), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+    const signature = `sha256=${hex(await crypto.subtle.sign('HMAC', key, bytes))}`;
+    const ctx = createExecutionContext();
+
+    const res = await app.request(
+      URL,
+      { method: 'POST', headers: { 'X-Hub-Signature-256': signature }, body: bytes },
+      configured,
+      ctx
+    );
+    await waitOnExecutionContext(ctx);
+
+    expect(res.status).toBe(200);
+  });
+
+  it('procesa los cambios validos aunque otro cambio no traiga metadata o sea de otro field', async () => {
+    const valid = payload([message('573000000009', 'text')]).entry[0]!.changes[0]!;
+    const res = await postPayload({
+      object: 'whatsapp_business_account',
+      entry: [
+        {
+          id: 'WABA-ID',
+          changes: [
+            { field: 'account_update', value: { event: 'VERIFIED' } },
+            { field: 'messages', value: { messaging_product: 'whatsapp' } },
+            valid,
+          ],
+        },
+      ],
+    });
+
+    expect(res.status).toBe(200);
+    expect(sent(fetchSpy).map((call) => call.body.to)).toEqual(['573000000009']);
   });
 
   it.each(['WHATSAPP_APP_SECRET', 'WHATSAPP_ACCESS_TOKEN', 'WHATSAPP_PHONE_NUMBER_ID'])(

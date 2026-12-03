@@ -1,5 +1,8 @@
 import { Hono } from 'hono';
+import { whatsapp } from '../../config/whatsapp';
+import { readBodyWithin } from '../lib/body';
 import { defer } from '../lib/background';
+import { ok } from '../lib/http';
 import { handleWhatsAppWebhook, verifyWebhookHandshake } from '../services/whatsapp.service';
 import type { AppBindings } from '../types';
 
@@ -14,8 +17,8 @@ export const whatsappRoute = new Hono<AppBindings>()
     return c.text(challenge, 200);
   })
   .post('/webhook', async (c) => {
-    const rawBody = await c.req.text();
+    const rawBody = await readBodyWithin(c.req.raw, whatsapp.maxWebhookBodyBytes);
     await handleWhatsAppWebhook(c.env, rawBody, c.req.header('x-hub-signature-256'), defer(c));
 
-    return c.json({ ok: true });
+    return ok(c, {});
   });
