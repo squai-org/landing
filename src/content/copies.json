@@ -546,6 +546,9 @@
       "phone": "+57 318 250 8742",
       "contact": "team@squai.io"
     },
+    "whatsapp": {
+      "autoReply": "Este es un bot para comunicaciones automáticas de los eventos de Squai. Si quieres conocer más de nosotros puedes visitar https://squai.io o escribirnos a team@squai.io"
+    },
     "legal": {
       "terms": {
         "title": "Términos de Servicio | Squai",

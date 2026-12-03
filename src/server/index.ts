@@ -7,6 +7,7 @@ import { sameOrigin } from './middleware/same-origin';
 import { securityHeaders } from './middleware/security-headers';
 import { checkoutRoute } from './routes/checkout';
 import { contactRoute } from './routes/contact';
+import { whatsappRoute } from './routes/whatsapp';
 import { scheduled } from './scheduled';
 import type { AppBindings } from './types';
 
@@ -29,6 +30,7 @@ api.use('/checkout/resume', rateLimit(), jsonRequest());
 
 api.route('/checkout', checkoutRoute);
 api.route('/contact', contactRoute);
+api.route('/whatsapp', whatsappRoute);
 
 app.route('/api', api);
 

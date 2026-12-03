@@ -6,6 +6,10 @@ export type Env = Omit<Cloudflare.Env, 'API_RATE_LIMITER'> & {
   BOLD_IDENTITY_KEY?: string;
   BOLD_SECRET_KEY?: string;
   BOLD_SANDBOX_WEBHOOK?: string;
+  WHATSAPP_VERIFY_TOKEN?: string;
+  WHATSAPP_APP_SECRET?: string;
+  WHATSAPP_ACCESS_TOKEN?: string;
+  WHATSAPP_PHONE_NUMBER_ID?: string;
   BREVO_API_KEY?: string;
   DIAN_CONFIG?: string;
   DIAN_SOFTWARE_PIN?: string;
