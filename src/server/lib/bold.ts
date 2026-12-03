@@ -8,6 +8,8 @@
  * https://developers.bold.co/pagos-en-linea/boton-de-pagos/integracion-manual/integracion-manual
  */
 
+import { verifyHmacSha256Hex } from './hmac';
+
 const HEX = Array.from({ length: 256 }, (_, byte) => byte.toString(16).padStart(2, '0'));
 
 const toHex = (buffer: ArrayBuffer) => {
@@ -58,14 +60,6 @@ const toBase64 = (text: string) => {
   return btoa(latin1);
 };
 
-const fromHex = (hex: string): Uint8Array | null => {
-  if (hex.length % 2 !== 0 || !/^[0-9a-f]+$/i.test(hex)) return null;
-
-  const bytes = new Uint8Array(hex.length / 2);
-  for (let i = 0; i < bytes.length; i += 1) bytes[i] = Number.parseInt(hex.slice(i * 2, i * 2 + 2), 16);
-  return bytes;
-};
-
 const HMAC_SHA256_BLOCK_BYTES = 64;
 
 export const verifyBoldWebhookSignature = async (
@@ -75,20 +69,11 @@ export const verifyBoldWebhookSignature = async (
 ): Promise<boolean> => {
   if (!signature) return false;
 
-  const expected = fromHex(signature.trim());
-  // SHA-256 son 32 bytes: una firma de otro tamano no puede ser valida y
-  // crypto.subtle.verify la rechazaria igual, pero asi no se importa la llave.
-  if (!expected || expected.length !== 32) return false;
-
-  const key = await crypto.subtle.importKey(
-    'raw',
+  return verifyHmacSha256Hex(
     secretKey ? new TextEncoder().encode(secretKey) : new Uint8Array(HMAC_SHA256_BLOCK_BYTES),
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['verify']
+    signature,
+    new TextEncoder().encode(toBase64(rawBody))
   );
-
-  return crypto.subtle.verify('HMAC', key, expected, new TextEncoder().encode(toBase64(rawBody)));
 };
 
 /**
