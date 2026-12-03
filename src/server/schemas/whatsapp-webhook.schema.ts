@@ -5,15 +5,17 @@ const message = z.object({
   type: z.string(),
 });
 
-const change = z.object({
-  field: z.string(),
+const messagesChange = z.object({
+  field: z.literal('messages'),
   value: z.object({
     metadata: z.object({ phone_number_id: z.string() }),
     messages: z.array(message).optional(),
   }),
 });
 
-export const whatsappWebhookSchema = z.object({
+export const whatsappWebhookEnvelopeSchema = z.object({
   object: z.string(),
-  entry: z.array(z.object({ changes: z.array(change) })),
+  entry: z.array(z.object({ changes: z.array(z.unknown()) })),
 });
+
+export const whatsappMessagesChangeSchema = messagesChange;

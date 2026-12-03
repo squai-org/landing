@@ -1,35 +1,19 @@
 import { whatsapp } from '../../config/whatsapp';
+import { verifyHmacSha256Hex } from './hmac';
 
 const SIGNATURE_PREFIX = 'sha256=';
-const SHA256_BYTES = 32;
-
-const fromHex = (hex: string): Uint8Array | null => {
-  if (hex.length % 2 !== 0 || !/^[0-9a-f]+$/i.test(hex)) return null;
-
-  const bytes = new Uint8Array(hex.length / 2);
-  for (let i = 0; i < bytes.length; i += 1) bytes[i] = Number.parseInt(hex.slice(i * 2, i * 2 + 2), 16);
-  return bytes;
-};
-
 export const verifyWhatsAppSignature = async (
   appSecret: string,
-  rawBody: string,
+  rawBody: Uint8Array,
   signature: string | undefined | null
 ): Promise<boolean> => {
   if (!signature?.startsWith(SIGNATURE_PREFIX)) return false;
 
-  const expected = fromHex(signature.slice(SIGNATURE_PREFIX.length).trim());
-  if (!expected || expected.length !== SHA256_BYTES) return false;
-
-  const key = await crypto.subtle.importKey(
-    'raw',
+  return verifyHmacSha256Hex(
     new TextEncoder().encode(appSecret),
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['verify']
+    signature.slice(SIGNATURE_PREFIX.length),
+    rawBody
   );
-
-  return crypto.subtle.verify('HMAC', key, expected, new TextEncoder().encode(rawBody));
 };
 
 export interface WhatsAppTextInput {
