@@ -8,7 +8,9 @@ Los eventos salen de `src/lib/funnel-client.ts`. Ninguno envía nombre, correo, 
 
 | Evento | Cuándo | Datos |
 | --- | --- | --- |
-| `cta_click` | Click en un CTA hacia la Inscripción. Cada CTA declara su sección con `data-cta-origin` | `origin`: `header`, `inicio`, `logros`, `datos-clave`, `temario`, `como-funciona`, `equipo-one`, `presentacion` |
+| `cta_click` | Click en un CTA hacia la Inscripción. Cada CTA declara su sección con `data-cta-origin` | `origin`: `header`, `inicio`, `video-hero` (CTA «Inscribirme» de la pantalla final del video del hero), `logros`, `datos-clave`, `temario`, `como-funciona`, `equipo-one`, `presentacion` |
+| `video_play` | Cada vez que arranca una reproducción del video del hero: al abrirlo y con «Volver a ver» | — |
+| `video_complete` | Cada vez que el video del hero termina | — |
 | `checkout_view` | La Inscripción entra en pantalla (una vez por visita) | — |
 | `form_start` | Primer campo tocado del formulario (una vez) | `field`: nombre del campo, nunca su valor |
 | `submit` | El servidor acepta un envío válido y devuelve la sesión de pago | `currency` |

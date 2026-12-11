@@ -58,6 +58,60 @@ describe('eventos del embudo', () => {
     ]);
   });
 
+  it('video_play se envia una vez por cada reproduccion iniciada', async () => {
+    const { umami, funnel } = await stubProviders();
+
+    funnel.videoPlay();
+    funnel.videoPlay();
+
+    expect(umami.track.mock.calls).toEqual([
+      ['video_play', undefined],
+      ['video_play', undefined],
+    ]);
+  });
+
+  it('video_complete se envia una vez por cada video terminado', async () => {
+    const { umami, funnel } = await stubProviders();
+
+    funnel.videoComplete();
+    funnel.videoComplete();
+
+    expect(umami.track.mock.calls).toEqual([
+      ['video_complete', undefined],
+      ['video_complete', undefined],
+    ]);
+  });
+
+  it('el reproductor del hero dispara video_play al abrir y al volver a ver, y video_complete al terminar', async () => {
+    const { umami, funnel } = await stubProviders();
+    const { createHeroVideoPlayer } = await import('../../src/lib/hero-video-player');
+    const video = Object.assign(new EventTarget(), {
+      currentTime: 0,
+      duration: Number.NaN,
+      paused: true,
+      muted: true,
+      play: () => {
+        video.paused = false;
+        video.dispatchEvent(new Event('play'));
+      },
+      pause: () => {},
+    });
+    const element = () => Object.assign(new EventTarget(), { dataset: {}, hidden: true, setAttribute() {}, style: { setProperty() {} }, focus() {} });
+    const dialog = Object.assign(new EventTarget(), { open: false, showModal() { this.open = true; }, close() { this.open = false; } });
+    const card = element();
+    const player = createHeroVideoPlayer(
+      { video, dialog, card, surface: element(), closeButton: element(), progress: element(), endScreen: element(), replayButton: element(), ctaButton: element(), labels: { play: '', pause: '' } } as never,
+      { onStart: funnel.videoPlay, onEnded: funnel.videoComplete },
+    );
+
+    card.dispatchEvent(new Event('click'));
+    video.dispatchEvent(new Event('ended'));
+    player.replay();
+    video.dispatchEvent(new Event('ended'));
+
+    expect(umami.track.mock.calls.map(([name]) => name)).toEqual(['video_play', 'video_complete', 'video_play', 'video_complete']);
+  });
+
   it('Clarity recibe solo el nombre del evento', async () => {
     const { clarity, funnel } = await stubProviders();
 
@@ -75,6 +129,8 @@ describe('eventos del embudo', () => {
     funnel.submit('COP');
     funnel.boldOpen();
     funnel.boldClose();
+    funnel.videoPlay();
+    funnel.videoComplete();
 
     const sent = JSON.stringify([...umami.track.mock.calls, ...clarity.mock.calls]);
     personal.forEach((value) => expect(sent).not.toContain(value));
