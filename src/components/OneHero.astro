@@ -169,6 +169,7 @@ const chipReserve = Object.entries(referencePrices)
   import { showCohort } from '../lib/cohort-client';
   import { showHeroPrice } from '../lib/hero-price-client';
   import { createHeroVideoPlayer } from '../lib/hero-video-player';
+  import { funnel } from '../lib/funnel-client';
 
   void showCohort();
   void showHeroPrice({ querySelector: (selector) => document.querySelector<HTMLElement>(selector) });
@@ -195,7 +196,7 @@ const chipReserve = Object.entries(referencePrices)
       replayButton,
       ctaButton,
       labels: { play: heroVideo.dataset.playLabel ?? '', pause: heroVideo.dataset.pauseLabel ?? '' },
-    });
+    }, { onStart: funnel.videoPlay, onEnded: funnel.videoComplete });
   }
 </script>
 
