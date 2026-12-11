@@ -105,8 +105,10 @@ describe('eventos del embudo', () => {
     );
 
     card.dispatchEvent(new Event('click'));
+    await Promise.resolve();
     video.dispatchEvent(new Event('ended'));
     player.replay();
+    await Promise.resolve();
     video.dispatchEvent(new Event('ended'));
 
     expect(umami.track.mock.calls.map(([name]) => name)).toEqual(['video_play', 'video_complete', 'video_play', 'video_complete']);

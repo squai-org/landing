@@ -14,10 +14,11 @@ export interface HeroVideoDialog extends EventTarget {
 }
 
 interface Focusable extends EventTarget {
-  focus(): void;
+  focus(options?: { preventScroll?: boolean }): void;
 }
 
 interface Surface extends EventTarget {
+  inert: boolean;
   dataset: Record<string, string | undefined>;
   setAttribute(name: string, value: string): void;
 }
@@ -38,7 +39,7 @@ export interface HeroVideoParts {
   closeButton: EventTarget;
   progress: ProgressBar;
   endScreen: Hideable;
-  replayButton: EventTarget;
+  replayButton: Focusable;
   ctaButton: EventTarget;
   labels: { play: string; pause: string };
 }
@@ -66,17 +67,27 @@ export const createHeroVideoPlayer = (parts: HeroVideoParts, hooks: HeroVideoHoo
 
   const showProgress = (ratio: number) => progress.style.setProperty('--progress', String(ratio));
 
+  let started = false;
+
   const play = () => {
-    Promise.resolve(video.play()).catch(() => showState(false));
+    Promise.resolve(video.play()).then(
+      () => {
+        if (started) return;
+        started = true;
+        hooks.onStart?.();
+      },
+      () => showState(false),
+    );
   };
 
   const replay = () => {
     video.currentTime = 0;
     video.muted = false;
     resumable = false;
+    started = false;
     showProgress(0);
     endScreen.hidden = true;
-    hooks.onStart?.();
+    surface.inert = false;
     play();
   };
 
@@ -105,6 +116,8 @@ export const createHeroVideoPlayer = (parts: HeroVideoParts, hooks: HeroVideoHoo
   });
   video.addEventListener('ended', () => {
     endScreen.hidden = false;
+    surface.inert = true;
+    replayButton.focus();
     hooks.onEnded?.();
   });
 
@@ -113,13 +126,20 @@ export const createHeroVideoPlayer = (parts: HeroVideoParts, hooks: HeroVideoHoo
   closeButton.addEventListener('click', close);
   replayButton.addEventListener('click', replay);
   ctaButton.addEventListener('click', close);
+  let pressedOnBackdrop = false;
+  dialog.addEventListener('pointerdown', (event) => {
+    pressedOnBackdrop = event.target === dialog;
+  });
   dialog.addEventListener('click', (event) => {
-    if (event.target === dialog) close();
+    const closesOnBackdrop = pressedOnBackdrop && event.target === dialog;
+    pressedOnBackdrop = false;
+    if (closesOnBackdrop) close();
   });
   dialog.addEventListener('close', () => {
     video.pause();
     endScreen.hidden = true;
-    card.focus();
+    surface.inert = false;
+    card.focus({ preventScroll: true });
   });
 
   endScreen.hidden = true;

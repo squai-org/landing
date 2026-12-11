@@ -1,0 +1,308 @@
+---
+import { Image } from 'astro:assets';
+import Button from './Button.astro';
+import { ONE_HERO_VIDEO_CTA_ORIGIN, ONE_HERO_VIDEO_SRC } from '../config/one';
+import type { Service } from '../lib/content';
+import poster from '../assets/one/hero-poster.jpg';
+
+interface Props {
+  service: Service;
+}
+
+const { service } = Astro.props;
+const video = service.hero!.video!;
+const playPath = 'M8 5.5v13l11-6.5z';
+---
+
+<button type="button" class="one-hero-video-card" data-hero-video-card aria-label={video.playLabel} aria-haspopup="dialog">
+  <Image
+    src={poster}
+    alt=""
+    widths={[360, 540, 720]}
+    sizes="(min-width: 1024px) 30vw, 60vw"
+    loading="eager"
+    fetchpriority="high"
+    draggable="false"
+    class="one-hero-video-poster"
+  />
+  <span class="one-hero-play" aria-hidden="true">
+    <svg viewBox="0 0 24 24" focusable="false"><path d={playPath} fill="currentColor"></path></svg>
+  </span>
+</button>
+<dialog class="one-hero-dialog" data-hero-video-dialog aria-labelledby="hero-video-title">
+  <h2 id="hero-video-title" class="one-hero-dialog-title">{video.dialogTitle}</h2>
+  <div class="one-hero-player">
+    <video class="one-hero-player-video" data-hero-video-element src={ONE_HERO_VIDEO_SRC} preload="none" playsinline disablepictureinpicture disableremoteplayback></video>
+    <button type="button" class="one-hero-player-surface" data-hero-video-surface data-state="paused" aria-label={video.playLabel} autofocus>
+      <span class="one-hero-player-icon one-hero-player-icon--play" aria-hidden="true">
+        <svg viewBox="0 0 24 24" focusable="false"><path d={playPath} fill="currentColor"></path></svg>
+      </span>
+      <span class="one-hero-player-icon one-hero-player-icon--pause" aria-hidden="true">
+        <svg viewBox="0 0 24 24" focusable="false"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor"></path></svg>
+      </span>
+    </button>
+    <div class="one-hero-player-track" aria-hidden="true">
+      <div class="one-hero-player-progress" data-hero-video-progress></div>
+    </div>
+    <div class="one-hero-player-end" data-hero-video-end hidden>
+      <button type="button" class="one-hero-player-replay" data-hero-video-replay>{video.replayLabel}</button>
+      <Button variant="dark" arrow href={`#${service.cta.target}`} data-scroll-to={service.cta.target} data-cta-origin={ONE_HERO_VIDEO_CTA_ORIGIN} data-hero-video-cta>{video.ctaLabel}</Button>
+    </div>
+    <button type="button" class="one-hero-player-close" data-hero-video-close aria-label={video.closeLabel}>
+      <svg viewBox="0 0 24 24" focusable="false" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"></path></svg>
+    </button>
+  </div>
+</dialog>
+
+<script>
+  import { createHeroVideoPlayer } from '../lib/hero-video-player';
+  import { funnel } from '../lib/funnel-client';
+
+  const heroVideo = document.querySelector<HTMLElement>('[data-hero-video]');
+  const video = heroVideo?.querySelector<HTMLVideoElement>('[data-hero-video-element]');
+  const dialog = heroVideo?.querySelector<HTMLDialogElement>('[data-hero-video-dialog]');
+  const card = heroVideo?.querySelector<HTMLButtonElement>('[data-hero-video-card]');
+  const surface = heroVideo?.querySelector<HTMLButtonElement>('[data-hero-video-surface]');
+  const closeButton = heroVideo?.querySelector<HTMLButtonElement>('[data-hero-video-close]');
+  const progress = heroVideo?.querySelector<HTMLElement>('[data-hero-video-progress]');
+  const endScreen = heroVideo?.querySelector<HTMLElement>('[data-hero-video-end]');
+  const replayButton = heroVideo?.querySelector<HTMLButtonElement>('[data-hero-video-replay]');
+  const ctaButton = heroVideo?.querySelector<HTMLElement>('[data-hero-video-cta]');
+  if (heroVideo && video && dialog && card && surface && closeButton && progress && endScreen && replayButton && ctaButton) {
+    createHeroVideoPlayer({
+      video,
+      dialog,
+      card,
+      surface,
+      closeButton,
+      progress,
+      endScreen,
+      replayButton,
+      ctaButton,
+      labels: { play: heroVideo.dataset.playLabel ?? '', pause: heroVideo.dataset.pauseLabel ?? '' },
+    }, { onStart: funnel.videoPlay, onEnded: funnel.videoComplete });
+  }
+</script>
+
+<style>
+  .one-hero-video-card {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    overflow: hidden;
+    border: calc(var(--u) * 8) solid #fff;
+    border-radius: calc(var(--u) * 48);
+    background: var(--periwinkle-4);
+    box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.25);
+    cursor: pointer;
+  }
+  .one-hero-video-card:focus-visible {
+    outline: 3px solid var(--midnight);
+    outline-offset: 3px;
+  }
+  .one-hero-video-poster {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    user-select: none;
+  }
+  .one-hero-play {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    display: grid;
+    place-items: center;
+    width: max(56px, calc(var(--u) * 96));
+    height: max(56px, calc(var(--u) * 96));
+    translate: -50% -50%;
+    border-radius: 50%;
+    background: var(--teal-9);
+    color: var(--midnight);
+    box-shadow: var(--shadow-float);
+    animation: one-hero-play-pulse 2.2s ease-out infinite;
+    transition: transform 0.2s ease, background-color 0.2s ease;
+  }
+  .one-hero-play svg {
+    width: 42%;
+    height: 42%;
+    margin-left: 6%;
+  }
+  .one-hero-video-card:hover .one-hero-play {
+    background: var(--teal-10);
+    transform: scale(1.06);
+  }
+  @keyframes one-hero-play-pulse {
+    0% { box-shadow: 0 0 0 0 rgb(68 212 200 / 0.55), 0 0 0 0 rgb(138 142 249 / 0.45); }
+    70% { box-shadow: 0 0 0 calc(var(--u) * 28) rgb(68 212 200 / 0), 0 0 0 calc(var(--u) * 52) rgb(138 142 249 / 0); }
+    100% { box-shadow: 0 0 0 0 rgb(68 212 200 / 0), 0 0 0 0 rgb(138 142 249 / 0); }
+  }
+
+  .one-hero-dialog {
+    width: 100vw;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--canvas);
+    overscroll-behavior: contain;
+  }
+  .one-hero-dialog[open] {
+    display: grid;
+    place-items: center;
+  }
+  .one-hero-dialog::backdrop {
+    background: rgb(10 12 26 / 0.88);
+  }
+  .one-hero-dialog-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .one-hero-player {
+    position: relative;
+    width: min(96vw, calc(92dvh * 9 / 16));
+    aspect-ratio: 9 / 16;
+    overflow: hidden;
+    border-radius: 24px;
+    background: var(--midnight);
+    box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.5);
+  }
+  .one-hero-player-video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .one-hero-player-surface {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--midnight);
+    cursor: pointer;
+  }
+  .one-hero-player-surface:focus-visible {
+    outline: 3px solid var(--teal-9);
+    outline-offset: -6px;
+  }
+  .one-hero-player-icon {
+    grid-area: 1 / 1;
+    display: grid;
+    place-items: center;
+    width: 96px;
+    height: 96px;
+    border-radius: 50%;
+    background: var(--teal-9);
+    box-shadow: var(--shadow-float);
+    opacity: 0;
+  }
+  .one-hero-player-icon svg {
+    width: 42%;
+    height: 42%;
+  }
+  .one-hero-player-icon--play svg { margin-left: 6%; }
+  .one-hero-player-surface[data-state='paused'] .one-hero-player-icon--play { opacity: 1; }
+  .one-hero-player-surface[data-flash='a'] .one-hero-player-icon--pause { animation: one-hero-flash-a 0.6s ease-out; }
+  .one-hero-player-surface[data-flash='b'] .one-hero-player-icon--pause { animation: one-hero-flash-b 0.6s ease-out; }
+  .one-hero-player-surface[data-state='paused'] .one-hero-player-icon--pause { animation: none; }
+  @keyframes one-hero-flash-a {
+    0% { opacity: 1; transform: scale(1); }
+    100% { opacity: 0; transform: scale(1.25); }
+  }
+  @keyframes one-hero-flash-b {
+    0% { opacity: 1; transform: scale(1); }
+    100% { opacity: 0; transform: scale(1.25); }
+  }
+  .one-hero-player-track {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: 4px;
+    background: rgb(255 255 255 / 0.2);
+    pointer-events: none;
+  }
+  .one-hero-player-progress {
+    width: 100%;
+    height: 100%;
+    background: var(--teal-9);
+    transform: scaleX(var(--progress, 0));
+    transform-origin: left center;
+  }
+  .one-hero-player-end {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    padding: 24px;
+    background: rgb(10 12 26 / 0.82);
+  }
+  .one-hero-player-end[hidden] { display: none; }
+  .one-hero-player-replay {
+    min-height: 44px;
+    padding: 0 24px;
+    border: 2px solid var(--canvas);
+    border-radius: 9999px;
+    background: transparent;
+    color: var(--canvas);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .one-hero-player-replay:focus-visible {
+    outline: 3px solid var(--teal-9);
+    outline-offset: 2px;
+  }
+  .one-hero-player-close {
+    z-index: 2;
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: rgb(10 12 26 / 0.6);
+    color: var(--canvas);
+    cursor: pointer;
+  }
+  .one-hero-player-close svg {
+    width: 22px;
+    height: 22px;
+  }
+  .one-hero-player-close:focus-visible {
+    outline: 3px solid var(--teal-9);
+    outline-offset: 2px;
+  }
+  @container (max-height: 199px) {
+    .one-hero-video-card { display: none; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .one-hero-play {
+      animation: none;
+      transition: none;
+    }
+    .one-hero-video-card:hover .one-hero-play { transform: none; }
+    .one-hero-player-surface[data-flash] .one-hero-player-icon--pause { animation: none; }
+  }
+</style>

@@ -59,7 +59,7 @@ describe('campo hero.video de Squai One', () => {
 
 describe('estilos de la tarjeta de video del hero', () => {
   it('el play pulsante se apaga con prefers-reduced-motion', async () => {
-    const fuente = (await readFile(path.join(root, 'src/components/OneHero.astro'), 'utf8')).replace(/\r\n/g, '\n');
+    const fuente = (await readFile(path.join(root, 'src/components/OneHeroVideo.astro'), 'utf8')).replace(/\r\n/g, '\n');
     const inicio = fuente.indexOf('@media (prefers-reduced-motion: reduce)');
 
     expect(fuente).toMatch(/@keyframes one-hero-play-pulse/);
