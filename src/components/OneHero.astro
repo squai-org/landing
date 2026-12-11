@@ -4,10 +4,11 @@ import Button from './Button.astro';
 import OneBackdrop from './OneBackdrop.astro';
 import { endpoints } from '../config/endpoints';
 import { checkout } from '../config/checkout';
-import { ONE_HERO_ID } from '../config/one';
+import { ONE_HERO_ID, ONE_HERO_VIDEO_ID, ONE_HERO_VIDEO_SRC } from '../config/one';
 import { getSiteContent, type Service } from '../lib/content';
 import { formatPrice, offerText } from '../lib/price-presentation';
 import persona from '../assets/one/persona-laptop.webp';
+import poster from '../assets/one/hero-poster.jpg';
 import '../styles/one-sections.css';
 
 interface Props {
@@ -16,6 +17,7 @@ interface Props {
 
 const { service } = Astro.props;
 const hero = service.hero!;
+const video = hero.video;
 const chipVariants = ['start', 'schedule'] as const;
 const chips = (hero.supportSchedule ?? '')
   .split('·')
@@ -82,22 +84,58 @@ const chipReserve = Object.entries(referencePrices)
     </div>
 
     <div class="one-hero-stage">
-      <div class="one-hero-person">
-        <Image
-          src={persona}
-          alt={hero.photoAlt}
-          widths={[360, 540, 768]}
-          sizes="(min-width: 1024px) 34vw, 80vw"
-          loading="eager"
-          fetchpriority="high"
-          draggable="false"
-          class="one-hero-photo"
-        />
-        <div class="one-hero-tags">
-          <p class="one-hero-tag one-hero-tag-note">{hero.note}</p>
-          <p class="one-hero-tag one-hero-tag-sticker">{hero.sticker}</p>
-        </div>
-      </div>
+      {
+        video ? (
+          <div
+            id={ONE_HERO_VIDEO_ID}
+            class="one-hero-person one-hero-person--video"
+            data-hero-video
+            data-video-src={ONE_HERO_VIDEO_SRC}
+            data-dialog-title={video.dialogTitle}
+            data-close-label={video.closeLabel}
+            data-pause-label={video.pauseLabel}
+            data-replay-label={video.replayLabel}
+            data-cta-label={video.ctaLabel}
+          >
+            <button type="button" class="one-hero-video-card" data-hero-video-card aria-label={video.playLabel} aria-haspopup="dialog">
+              <Image
+                src={poster}
+                alt=""
+                widths={[360, 540, 720]}
+                sizes="(min-width: 1024px) 30vw, 60vw"
+                loading="eager"
+                fetchpriority="high"
+                draggable="false"
+                class="one-hero-video-poster"
+              />
+              <span class="one-hero-play" aria-hidden="true">
+                <svg viewBox="0 0 24 24" focusable="false"><path d="M8 5.5v13l11-6.5z" fill="currentColor"></path></svg>
+              </span>
+            </button>
+            <div class="one-hero-tags">
+              <p class="one-hero-tag one-hero-tag-note">{hero.note}</p>
+              <p class="one-hero-tag one-hero-tag-sticker">{hero.sticker}</p>
+            </div>
+          </div>
+        ) : (
+          <div class="one-hero-person">
+            <Image
+              src={persona}
+              alt={hero.photoAlt}
+              widths={[360, 540, 768]}
+              sizes="(min-width: 1024px) 34vw, 80vw"
+              loading="eager"
+              fetchpriority="high"
+              draggable="false"
+              class="one-hero-photo"
+            />
+            <div class="one-hero-tags">
+              <p class="one-hero-tag one-hero-tag-note">{hero.note}</p>
+              <p class="one-hero-tag one-hero-tag-sticker">{hero.sticker}</p>
+            </div>
+          </div>
+        )
+      }
     </div>
   </section>
 </div>
@@ -230,6 +268,81 @@ const chipReserve = Object.entries(referencePrices)
     rotate: 3deg;
   }
 
+  .one-hero-person--video {
+    aspect-ratio: 9 / 16;
+  }
+  .one-hero-video-card {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    overflow: hidden;
+    border: calc(var(--u) * 8) solid #fff;
+    border-radius: calc(var(--u) * 48);
+    background: var(--periwinkle-4);
+    box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.25);
+    cursor: pointer;
+  }
+  .one-hero-video-card:focus-visible {
+    outline: 3px solid var(--midnight);
+    outline-offset: 3px;
+  }
+  .one-hero-video-poster {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    user-select: none;
+  }
+  .one-hero-play {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    display: grid;
+    place-items: center;
+    width: max(56px, calc(var(--u) * 96));
+    height: max(56px, calc(var(--u) * 96));
+    translate: -50% -50%;
+    border-radius: 50%;
+    background: var(--teal-9);
+    color: var(--midnight);
+    box-shadow: var(--shadow-float);
+    animation: one-hero-play-pulse 2.2s ease-out infinite;
+    transition: transform 0.2s ease, background-color 0.2s ease;
+  }
+  .one-hero-play svg {
+    width: 42%;
+    height: 42%;
+    margin-left: 6%;
+  }
+  .one-hero-video-card:hover .one-hero-play {
+    background: var(--teal-10);
+    transform: scale(1.06);
+  }
+  @keyframes one-hero-play-pulse {
+    0% { box-shadow: 0 0 0 0 rgb(68 212 200 / 0.55), 0 0 0 0 rgb(138 142 249 / 0.45); }
+    70% { box-shadow: 0 0 0 calc(var(--u) * 28) rgb(68 212 200 / 0), 0 0 0 calc(var(--u) * 52) rgb(138 142 249 / 0); }
+    100% { box-shadow: 0 0 0 0 rgb(68 212 200 / 0), 0 0 0 0 rgb(138 142 249 / 0); }
+  }
+  .one-hero-person--video .one-hero-tags {
+    position: absolute;
+    right: calc(var(--u) * 16);
+    bottom: calc(var(--u) * 24);
+    left: calc(var(--u) * 16);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: calc(var(--u) * 12);
+    pointer-events: none;
+  }
+  .one-hero-person--video .one-hero-tag {
+    position: static;
+    max-width: 100%;
+    white-space: normal;
+  }
+  .one-hero-person--video .one-hero-tag-sticker { align-self: flex-end; }
+
   @media (max-width: 1023px) {
     .one-hero {
       --hero-fit: max(100svh, 560px);
@@ -267,6 +380,10 @@ const chipReserve = Object.entries(referencePrices)
       max-width: 100%;
       white-space: normal;
     }
+    .one-hero-person--video {
+      --photo-h: min(100cqh, calc(100cqw * 16 / 9));
+      --photo-w: calc(var(--photo-h) * 9 / 16);
+    }
   }
 
   @media (max-width: 991px) {
@@ -300,6 +417,7 @@ const chipReserve = Object.entries(referencePrices)
 
   @container (max-height: 199px) {
     .one-hero-photo { display: none; }
+    .one-hero-video-card { display: none; }
     .one-hero-person {
       position: static;
       height: auto;
@@ -310,6 +428,13 @@ const chipReserve = Object.entries(referencePrices)
       flex-direction: row;
       flex-wrap: wrap;
       align-items: flex-start;
+      width: auto;
+      padding: 0 var(--gutter) 0 var(--hero-x);
+    }
+    .one-hero-person--video .one-hero-tags {
+      position: static;
+      flex-direction: row;
+      flex-wrap: wrap;
       width: auto;
       padding: 0 var(--gutter) 0 var(--hero-x);
     }
@@ -361,5 +486,13 @@ const chipReserve = Object.entries(referencePrices)
       white-space: normal;
       text-wrap: balance;
     }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .one-hero-play {
+      animation: none;
+      transition: none;
+    }
+    .one-hero-video-card:hover .one-hero-play { transform: none; }
   }
 </style>
