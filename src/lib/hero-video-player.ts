@@ -67,10 +67,14 @@ export const createHeroVideoPlayer = (parts: HeroVideoParts, hooks: HeroVideoHoo
 
   const showProgress = (ratio: number) => progress.style.setProperty('--progress', String(ratio));
 
-  const play = (announceStart: boolean) => {
+  let started = false;
+
+  const play = () => {
     Promise.resolve(video.play()).then(
       () => {
-        if (announceStart) hooks.onStart?.();
+        if (started) return;
+        started = true;
+        hooks.onStart?.();
       },
       () => showState(false),
     );
@@ -80,10 +84,11 @@ export const createHeroVideoPlayer = (parts: HeroVideoParts, hooks: HeroVideoHoo
     video.currentTime = 0;
     video.muted = false;
     resumable = false;
+    started = false;
     showProgress(0);
     endScreen.hidden = true;
     surface.inert = false;
-    play(true);
+    play();
   };
 
   const open = () => {
@@ -94,7 +99,7 @@ export const createHeroVideoPlayer = (parts: HeroVideoParts, hooks: HeroVideoHoo
   const close = () => dialog.close();
 
   const toggle = () => {
-    if (video.paused) play(false);
+    if (video.paused) play();
     else video.pause();
   };
 

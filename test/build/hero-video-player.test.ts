@@ -250,12 +250,13 @@ describe('reproductor del video del hero', () => {
     if (play) video.play = play as never;
     const dialog = new FakeDialog();
     const card = new FakeElement();
+    const surface = new FakeElement();
     const events: string[] = [];
     const player = createHeroVideoPlayer(
-      { video, dialog, card, surface: new FakeElement(), closeButton: new FakeElement(), progress: new FakeElement(), endScreen: new FakeElement(), replayButton: new FakeElement(), ctaButton: new FakeElement(), labels },
+      { video, dialog, card, surface, closeButton: new FakeElement(), progress: new FakeElement(), endScreen: new FakeElement(), replayButton: new FakeElement(), ctaButton: new FakeElement(), labels },
       { onStart: () => events.push('start'), onEnded: () => events.push('ended') },
     );
-    return { video, card, events, player };
+    return { video, card, surface, events, player };
   };
 
   it('avisa al empezar cada reproduccion y al terminar el video', async () => {
@@ -304,6 +305,22 @@ describe('reproductor del video del hero', () => {
     await Promise.resolve();
 
     expect(events).toEqual([]);
+  });
+
+  it('tras un play rechazado, reproducir a mano avisa el inicio una sola vez', async () => {
+    const { video, card, surface, events } = withHooks(() => Promise.reject(new Error('NotAllowedError')));
+    click(card);
+    await Promise.resolve();
+    await Promise.resolve();
+
+    video.play = FakeVideo.prototype.play;
+    click(surface);
+    await Promise.resolve();
+    click(surface);
+    click(surface);
+    await Promise.resolve();
+
+    expect(events).toEqual(['start']);
   });
 
   it('la pantalla final esta oculta mientras reproduce y aparece al terminar', () => {
