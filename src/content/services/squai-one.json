@@ -23,7 +23,15 @@
     "sticker": "Sin clases pregrabadas que nunca vas a ver",
     "photoAlt": "Mujer sonriente sostiene su portátil y mira hacia el título",
     "datesPending": "Fechas por confirmar",
-    "schedulePending": "Horario por confirmar"
+    "schedulePending": "Horario por confirmar",
+    "video": {
+      "playLabel": "Ver video de presentación",
+      "pauseLabel": "Pausar video",
+      "dialogTitle": "Video de presentación de Squai One",
+      "closeLabel": "Cerrar video",
+      "replayLabel": "Volver a ver",
+      "ctaLabel": "Inscribirme"
+    }
   },
   "keyFacts": {
     "title": "Lo que necesitas saber.",

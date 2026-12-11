@@ -543,6 +543,37 @@ content:
                 description: Se muestra hasta que la base de datos entrega el horario de la cohorte.
                 type: string
                 required: true
+              - name: video
+                label: Video de presentación
+                description: Opcional. Si lo quitas, el hero muestra la foto.
+                type: object
+                fields:
+                  - name: playLabel
+                    label: Texto accesible de la tarjeta
+                    description: Lo leen los lectores de pantalla en el botón de reproducir.
+                    type: string
+                    required: true
+                  - name: pauseLabel
+                    label: Texto del botón de pausa
+                    type: string
+                    required: true
+                  - name: dialogTitle
+                    label: Título de la ventana del video
+                    type: string
+                    required: true
+                  - name: closeLabel
+                    label: Texto del botón de cerrar
+                    type: string
+                    required: true
+                  - name: replayLabel
+                    label: Texto del botón de repetir
+                    type: string
+                    required: true
+                  - name: ctaLabel
+                    label: Texto del botón de inscripción
+                    description: Aparece al terminar el video.
+                    type: string
+                    required: true
       - name: one-datos-clave
         label: Datos clave
         description: Las fechas y el horario de la cohorte no se editan aquí, salen de la base de datos.
