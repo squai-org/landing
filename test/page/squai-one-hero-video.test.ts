@@ -67,6 +67,58 @@ describe.skipIf(!hero.video)('tarjeta de video del hero de Squai One', () => {
   });
 });
 
+describe.skipIf(!hero.video)('dialogo del video del hero de Squai One', () => {
+  const video = hero.video!;
+  const dialogo = () => /<dialog\b[^>]*data-hero-video-dialog[^>]*>[\s\S]*?<\/dialog>/.exec(seccion)?.[0] ?? '';
+  const etiqueta = (patron: RegExp) => decodeHtml(patron.exec(dialogo())?.[0] ?? '');
+
+  it('es un dialog nativo nombrado con el titulo del contenido', () => {
+    const apertura = etiqueta(/<dialog\b[^>]*>/);
+    const titulo = /aria-labelledby="([^"]+)"/.exec(apertura)?.[1] ?? '';
+
+    expect(titulo).not.toBe('');
+    expect(decodeHtml(dialogo())).toMatch(new RegExp(`id="${titulo}"[^>]*>${video.dialogTitle}<`));
+  });
+
+  it('el video no tiene controles, no precarga y se reproduce en linea', () => {
+    const etiquetaVideo = etiqueta(/<video\b[^>]*>/);
+
+    expect(etiquetaVideo).not.toBe('');
+    expect(etiquetaVideo).not.toMatch(/\scontrols\b/);
+    expect(etiquetaVideo).toContain('preload="none"');
+    expect(etiquetaVideo).toMatch(/\splaysinline\b/);
+    expect(etiquetaVideo).toContain('src="/video/squai-one-hero.mp4"');
+  });
+
+  it('la superficie que pausa es un boton con el aria de reproducir', () => {
+    const superficie = etiqueta(/<button\b[^>]*data-hero-video-surface[^>]*>/);
+
+    expect(superficie).toContain('type="button"');
+    expect(superficie).toContain(`aria-label="${video.playLabel}"`);
+  });
+
+  it('la X cierra con el aria del contenido', () => {
+    const cerrar = etiqueta(/<button\b[^>]*data-hero-video-close[^>]*>/);
+
+    expect(cerrar).toContain('type="button"');
+    expect(cerrar).toContain(`aria-label="${video.closeLabel}"`);
+  });
+
+  it('la barra de avance es de solo lectura', () => {
+    const barra = etiqueta(/<[a-z]+\b[^>]*data-hero-video-progress[^>]*>/);
+
+    expect(barra).toMatch(/^<div\b/);
+    expect(barra).not.toMatch(/tabindex|role="slider"/);
+    expect(dialogo()).not.toMatch(/<input\b/);
+  });
+
+  it('el contenedor expone el aria de reproducir para alternarlo', () => {
+    const contenedor = decodeHtml(/<div\b[^>]*data-hero-video[ >][^>]*>/.exec(seccion)?.[0] ?? '');
+
+    expect(contenedor).toContain(`data-play-label="${video.playLabel}"`);
+  });
+});
+
 describe.skipIf(!!hero.video)('hero sin video', () => {
   it('muestra la foto actual', () => {
     expect(seccion).toMatch(/persona-laptop/);
