@@ -39,6 +39,7 @@ class FakeElement extends EventTarget {
   attributes: Record<string, string> = {};
   style = { values: {} as Record<string, string>, setProperty(name: string, value: string) { this.values[name] = value; } };
   focused = false;
+  hidden = true;
 
   setAttribute(name: string, value: string) {
     this.attributes[name] = value;
@@ -52,7 +53,18 @@ class FakeElement extends EventTarget {
 const labels = { play: 'Ver video', pause: 'Pausar video' };
 
 const setup = () => {
-  const parts = { video: new FakeVideo(), dialog: new FakeDialog(), card: new FakeElement(), surface: new FakeElement(), closeButton: new FakeElement(), progress: new FakeElement(), labels };
+  const parts = {
+    video: new FakeVideo(),
+    dialog: new FakeDialog(),
+    card: new FakeElement(),
+    surface: new FakeElement(),
+    closeButton: new FakeElement(),
+    progress: new FakeElement(),
+    endScreen: new FakeElement(),
+    replayButton: new FakeElement(),
+    ctaButton: new FakeElement(),
+    labels,
+  };
   const player = createHeroVideoPlayer(parts);
   return { ...parts, player };
 };
@@ -179,7 +191,7 @@ describe('reproductor del video del hero', () => {
     const card = new FakeElement();
     const events: string[] = [];
     const player = createHeroVideoPlayer(
-      { video, dialog, card, surface: new FakeElement(), closeButton: new FakeElement(), progress: new FakeElement(), labels },
+      { video, dialog, card, surface: new FakeElement(), closeButton: new FakeElement(), progress: new FakeElement(), endScreen: new FakeElement(), replayButton: new FakeElement(), ctaButton: new FakeElement(), labels },
       { onStart: () => events.push('start'), onEnded: () => events.push('ended') },
     );
 
@@ -190,5 +202,52 @@ describe('reproductor del video del hero', () => {
     expect(events).toEqual(['start', 'ended', 'start']);
     expect(video.currentTime).toBe(0);
     expect(video.paused).toBe(false);
+  });
+
+  it('la pantalla final esta oculta mientras reproduce y aparece al terminar', () => {
+    const { video, card, endScreen } = setup();
+    expect(endScreen.hidden).toBe(true);
+
+    click(card);
+    expect(endScreen.hidden).toBe(true);
+
+    video.dispatchEvent(new Event('ended'));
+    expect(endScreen.hidden).toBe(false);
+  });
+
+  it('Volver a ver reproduce desde 0 y oculta la pantalla final', () => {
+    const { video, card, endScreen, replayButton, progress } = setup();
+    click(card);
+    video.currentTime = 80;
+    video.dispatchEvent(new Event('ended'));
+
+    click(replayButton);
+
+    expect(endScreen.hidden).toBe(true);
+    expect(video.currentTime).toBe(0);
+    expect(video.paused).toBe(false);
+    expect(progress.style.values['--progress']).toBe('0');
+  });
+
+  it('Inscribirme cierra el dialogo sin reiniciar la pantalla final del siguiente uso', () => {
+    const { video, dialog, card, endScreen, ctaButton } = setup();
+    click(card);
+    video.dispatchEvent(new Event('ended'));
+
+    click(ctaButton);
+
+    expect(dialog.open).toBe(false);
+    click(card);
+    expect(endScreen.hidden).toBe(true);
+  });
+
+  it('cerrar con la pantalla final visible la oculta para la proxima apertura', () => {
+    const { video, dialog, card, endScreen } = setup();
+    click(card);
+    video.dispatchEvent(new Event('ended'));
+
+    dialog.close();
+
+    expect(endScreen.hidden).toBe(true);
   });
 });

@@ -22,6 +22,10 @@ interface Surface extends EventTarget {
   setAttribute(name: string, value: string): void;
 }
 
+interface Hideable extends EventTarget {
+  hidden: boolean;
+}
+
 interface ProgressBar {
   style: { setProperty(name: string, value: string): void };
 }
@@ -33,6 +37,9 @@ export interface HeroVideoParts {
   surface: Surface;
   closeButton: EventTarget;
   progress: ProgressBar;
+  endScreen: Hideable;
+  replayButton: EventTarget;
+  ctaButton: EventTarget;
   labels: { play: string; pause: string };
 }
 
@@ -49,7 +56,7 @@ export interface HeroVideoPlayer {
 }
 
 export const createHeroVideoPlayer = (parts: HeroVideoParts, hooks: HeroVideoHooks = {}): HeroVideoPlayer => {
-  const { video, dialog, card, surface, closeButton, progress, labels } = parts;
+  const { video, dialog, card, surface, closeButton, progress, endScreen, replayButton, ctaButton, labels } = parts;
   let resumable = false;
 
   const showState = (playing: boolean) => {
@@ -68,6 +75,7 @@ export const createHeroVideoPlayer = (parts: HeroVideoParts, hooks: HeroVideoHoo
     video.muted = false;
     resumable = false;
     showProgress(0);
+    endScreen.hidden = true;
     hooks.onStart?.();
     play();
   };
@@ -95,19 +103,26 @@ export const createHeroVideoPlayer = (parts: HeroVideoParts, hooks: HeroVideoHoo
   video.addEventListener('timeupdate', () => {
     showProgress(video.duration > 0 ? video.currentTime / video.duration : 0);
   });
-  video.addEventListener('ended', () => hooks.onEnded?.());
+  video.addEventListener('ended', () => {
+    endScreen.hidden = false;
+    hooks.onEnded?.();
+  });
 
   card.addEventListener('click', open);
   surface.addEventListener('click', toggle);
   closeButton.addEventListener('click', close);
+  replayButton.addEventListener('click', replay);
+  ctaButton.addEventListener('click', close);
   dialog.addEventListener('click', (event) => {
     if (event.target === dialog) close();
   });
   dialog.addEventListener('close', () => {
     video.pause();
+    endScreen.hidden = true;
     card.focus();
   });
 
+  endScreen.hidden = true;
   showState(false);
 
   return { open, close, toggle, replay };

@@ -4,7 +4,7 @@ import Button from './Button.astro';
 import OneBackdrop from './OneBackdrop.astro';
 import { endpoints } from '../config/endpoints';
 import { checkout } from '../config/checkout';
-import { ONE_HERO_ID, ONE_HERO_VIDEO_ID, ONE_HERO_VIDEO_SRC } from '../config/one';
+import { ONE_HERO_ID, ONE_HERO_VIDEO_CTA_ORIGIN, ONE_HERO_VIDEO_ID, ONE_HERO_VIDEO_SRC } from '../config/one';
 import { getSiteContent, type Service } from '../lib/content';
 import { formatPrice, offerText } from '../lib/price-presentation';
 import persona from '../assets/one/persona-laptop.webp';
@@ -132,6 +132,10 @@ const chipReserve = Object.entries(referencePrices)
                 <div class="one-hero-player-track" aria-hidden="true">
                   <div class="one-hero-player-progress" data-hero-video-progress></div>
                 </div>
+                <div class="one-hero-player-end" data-hero-video-end hidden>
+                  <button type="button" class="one-hero-player-replay" data-hero-video-replay>{video.replayLabel}</button>
+                  <Button variant="dark" arrow href={`#${service.cta.target}`} data-scroll-to={service.cta.target} data-cta-origin={ONE_HERO_VIDEO_CTA_ORIGIN} data-hero-video-cta>{video.ctaLabel}</Button>
+                </div>
                 <button type="button" class="one-hero-player-close" data-hero-video-close aria-label={video.closeLabel}>
                   <svg viewBox="0 0 24 24" focusable="false" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"></path></svg>
                 </button>
@@ -176,7 +180,10 @@ const chipReserve = Object.entries(referencePrices)
   const surface = heroVideo?.querySelector<HTMLButtonElement>('[data-hero-video-surface]');
   const closeButton = heroVideo?.querySelector<HTMLButtonElement>('[data-hero-video-close]');
   const progress = heroVideo?.querySelector<HTMLElement>('[data-hero-video-progress]');
-  if (heroVideo && video && dialog && card && surface && closeButton && progress) {
+  const endScreen = heroVideo?.querySelector<HTMLElement>('[data-hero-video-end]');
+  const replayButton = heroVideo?.querySelector<HTMLButtonElement>('[data-hero-video-replay]');
+  const ctaButton = heroVideo?.querySelector<HTMLElement>('[data-hero-video-cta]');
+  if (heroVideo && video && dialog && card && surface && closeButton && progress && endScreen && replayButton && ctaButton) {
     createHeroVideoPlayer({
       video,
       dialog,
@@ -184,6 +191,9 @@ const chipReserve = Object.entries(referencePrices)
       surface,
       closeButton,
       progress,
+      endScreen,
+      replayButton,
+      ctaButton,
       labels: { play: heroVideo.dataset.playLabel ?? '', pause: heroVideo.dataset.pauseLabel ?? '' },
     });
   }
@@ -485,7 +495,36 @@ const chipReserve = Object.entries(referencePrices)
     transform: scaleX(var(--progress, 0));
     transform-origin: left center;
   }
+  .one-hero-player-end {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    padding: 24px;
+    background: rgb(10 12 26 / 0.82);
+  }
+  .one-hero-player-end[hidden] { display: none; }
+  .one-hero-player-replay {
+    min-height: 44px;
+    padding: 0 24px;
+    border: 2px solid var(--canvas);
+    border-radius: 9999px;
+    background: transparent;
+    color: var(--canvas);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .one-hero-player-replay:focus-visible {
+    outline: 3px solid var(--teal-9);
+    outline-offset: 2px;
+  }
   .one-hero-player-close {
+    z-index: 2;
     position: absolute;
     top: 12px;
     right: 12px;
