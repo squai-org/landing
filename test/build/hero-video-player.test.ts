@@ -39,14 +39,17 @@ class FakeElement extends EventTarget {
   attributes: Record<string, string> = {};
   style = { values: {} as Record<string, string>, setProperty(name: string, value: string) { this.values[name] = value; } };
   focused = false;
+  focusOptions: unknown;
   hidden = true;
+  inert = false;
 
   setAttribute(name: string, value: string) {
     this.attributes[name] = value;
   }
 
-  focus() {
+  focus(options?: unknown) {
     this.focused = true;
+    this.focusOptions = options;
   }
 }
 
@@ -70,6 +73,12 @@ const setup = () => {
 };
 
 const click = (target: EventTarget) => target.dispatchEvent(new Event('click'));
+
+const eventAt = (type: string, target: EventTarget) => {
+  const event = new Event(type);
+  Object.defineProperty(event, 'target', { value: target });
+  return event;
+};
 
 describe('reproductor del video del hero', () => {
   it('tocar la tarjeta abre el dialogo y reproduce desde 0 con sonido', () => {
@@ -170,8 +179,59 @@ describe('reproductor del video del hero', () => {
     surface.dispatchEvent(new Event('click'));
     expect(dialog.open).toBe(true);
 
-    click(dialog);
+    dialog.dispatchEvent(eventAt('pointerdown', dialog));
+    dialog.dispatchEvent(eventAt('click', dialog));
     expect(dialog.open).toBe(false);
+  });
+
+  it('arrastrar desde el video hasta el fondo no cierra', () => {
+    const { dialog, card, surface } = setup();
+    click(card);
+
+    dialog.dispatchEvent(eventAt('pointerdown', surface));
+    dialog.dispatchEvent(eventAt('click', dialog));
+
+    expect(dialog.open).toBe(true);
+  });
+
+  it('un clic en el fondo sin pointerdown propio no cierra', () => {
+    const { dialog, card } = setup();
+    click(card);
+
+    dialog.dispatchEvent(eventAt('click', dialog));
+
+    expect(dialog.open).toBe(true);
+  });
+
+  it('el foco vuelve a la tarjeta sin desplazar la pagina', () => {
+    const { dialog, card } = setup();
+    click(card);
+
+    dialog.close();
+
+    expect(card.focusOptions).toEqual({ preventScroll: true });
+  });
+
+  it('al terminar el foco pasa a Volver a ver y la superficie queda inerte hasta reproducir de nuevo', () => {
+    const { video, card, surface, replayButton } = setup();
+    click(card);
+
+    video.dispatchEvent(new Event('ended'));
+    expect(replayButton.focused).toBe(true);
+    expect(surface.inert).toBe(true);
+
+    click(replayButton);
+    expect(surface.inert).toBe(false);
+  });
+
+  it('cerrar con la pantalla final restaura la superficie', () => {
+    const { video, dialog, card, surface } = setup();
+    click(card);
+    video.dispatchEvent(new Event('ended'));
+
+    dialog.close();
+
+    expect(surface.inert).toBe(false);
   });
 
   it('si el navegador bloquea la reproduccion queda en pausa sin romper', async () => {
@@ -185,8 +245,9 @@ describe('reproductor del video del hero', () => {
     expect(surface.attributes['aria-label']).toBe(labels.play);
   });
 
-  it('avisa al empezar cada apertura y al terminar el video', () => {
+  const withHooks = (play?: () => Promise<void> | void) => {
     const video = new FakeVideo();
+    if (play) video.play = play as never;
     const dialog = new FakeDialog();
     const card = new FakeElement();
     const events: string[] = [];
@@ -194,14 +255,55 @@ describe('reproductor del video del hero', () => {
       { video, dialog, card, surface: new FakeElement(), closeButton: new FakeElement(), progress: new FakeElement(), endScreen: new FakeElement(), replayButton: new FakeElement(), ctaButton: new FakeElement(), labels },
       { onStart: () => events.push('start'), onEnded: () => events.push('ended') },
     );
+    return { video, card, events, player };
+  };
+
+  it('avisa al empezar cada reproduccion y al terminar el video', async () => {
+    const { video, card, events, player } = withHooks();
 
     click(card);
+    await Promise.resolve();
     video.dispatchEvent(new Event('ended'));
     player.replay();
+    await Promise.resolve();
 
     expect(events).toEqual(['start', 'ended', 'start']);
     expect(video.currentTime).toBe(0);
     expect(video.paused).toBe(false);
+  });
+
+  it('no avisa el inicio antes de que play resuelva', async () => {
+    let resolve = () => {};
+    const { card, events } = withHooks(() => new Promise<void>((done) => { resolve = done; }));
+
+    click(card);
+    expect(events).toEqual([]);
+
+    resolve();
+    await Promise.resolve();
+    expect(events).toEqual(['start']);
+  });
+
+  it('pausar y reanudar no vuelve a avisar el inicio', async () => {
+    const { video, card, events } = withHooks();
+    click(card);
+    await Promise.resolve();
+
+    video.pause();
+    video.play();
+    await Promise.resolve();
+
+    expect(events).toEqual(['start']);
+  });
+
+  it('si play se rechaza no avisa el inicio', async () => {
+    const { card, events } = withHooks(() => Promise.reject(new Error('NotAllowedError')));
+
+    click(card);
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(events).toEqual([]);
   });
 
   it('la pantalla final esta oculta mientras reproduce y aparece al terminar', () => {

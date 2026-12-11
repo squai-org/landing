@@ -91,6 +91,17 @@ describe.skipIf(!hero.video)('dialogo del video del hero de Squai One', () => {
     expect(etiquetaVideo).toContain('src="/video/squai-one-hero.mp4"');
   });
 
+  it('el video no ofrece imagen en imagen ni reproduccion remota', () => {
+    const etiquetaVideo = etiqueta(/<video\b[^>]*>/);
+
+    expect(etiquetaVideo).toMatch(/\sdisablepictureinpicture\b/);
+    expect(etiquetaVideo).toMatch(/\sdisableremoteplayback\b/);
+  });
+
+  it('las etiquetas de nota y sticker se renderizan una sola vez', () => {
+    expect(seccion.match(/class="one-hero-tags"/g) ?? []).toHaveLength(1);
+  });
+
   it('la superficie que pausa es un boton con el aria de reproducir', () => {
     const superficie = etiqueta(/<button\b[^>]*data-hero-video-surface[^>]*>/);
 
