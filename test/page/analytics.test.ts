@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { analytics } from '../../src/config/analytics';
+import { ONE_HERO_VIDEO_CTA_ORIGIN } from '../../src/config/one';
 import { site } from './content';
 
 const dist = path.join(import.meta.dirname, '../../dist');
@@ -71,11 +72,11 @@ describe('CTA hacia la Inscripcion declaran su origen', () => {
     found.forEach((tag) => expect(originOf(tag), tag).toMatch(/^[a-z-]+$/));
   });
 
-  it('el origen es la seccion que contiene el CTA o el header', async () => {
+  it('el origen es la seccion que contiene el CTA, el header o el video del hero', async () => {
     const html = await readDist('servicios/squai-one.html');
     const sectionIds = new Set([...html.matchAll(/<section\b[^>]*\sid="([^"]+)"/g)].map((match) => match[1]));
     const origins = new Set(ctas(html).map(originOf));
 
-    origins.forEach((origin) => expect(origin === 'header' || sectionIds.has(origin!), origin).toBe(true));
+    origins.forEach((origin) => expect(origin === 'header' || origin === ONE_HERO_VIDEO_CTA_ORIGIN || sectionIds.has(origin!), origin).toBe(true));
   });
 });

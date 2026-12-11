@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { ONE_HERO_VIDEO_CTA_ORIGIN } from '../../src/config/one';
 import { decodeHtml, service } from './content';
 
 const dist = path.join(import.meta.dirname, '../../dist');
@@ -116,6 +117,36 @@ describe.skipIf(!hero.video)('dialogo del video del hero de Squai One', () => {
     const contenedor = decodeHtml(/<div\b[^>]*data-hero-video[ >][^>]*>/.exec(seccion)?.[0] ?? '');
 
     expect(contenedor).toContain(`data-play-label="${video.playLabel}"`);
+  });
+});
+
+describe.skipIf(!hero.video)('pantalla final del video del hero de Squai One', () => {
+  const video = hero.video!;
+  const final = () => /<div\b[^>]*data-hero-video-end[^>]*>[\s\S]*?<\/div>/.exec(seccion)?.[0] ?? '';
+
+  it('esta oculta de inicio y vive dentro del reproductor', () => {
+    const apertura = /<div\b[^>]*data-hero-video-end[^>]*>/.exec(seccion)?.[0] ?? '';
+    const reproductor = /<div class="one-hero-player"[\s\S]*?<\/dialog>/.exec(seccion)?.[0] ?? '';
+
+    expect(apertura).toMatch(/\shidden\b/);
+    expect(reproductor).toContain('data-hero-video-end');
+  });
+
+  it('Volver a ver es un boton con el texto del contenido', () => {
+    const boton = decodeHtml(/<button\b[^>]*data-hero-video-replay[^>]*>[\s\S]*?<\/button>/.exec(final())?.[0] ?? '');
+
+    expect(boton).toContain('type="button"');
+    expect(boton).toContain(`>${video.replayLabel}<`);
+  });
+
+  it('Inscribirme apunta a service.cta.target y cuenta como video-hero', () => {
+    const destino = service('squai-one').cta.target;
+    const enlace = decodeHtml(/<a\b[^>]*data-hero-video-cta[^>]*>[\s\S]*?<\/a>/.exec(final())?.[0] ?? '');
+
+    expect(enlace).toContain(`href="#${destino}"`);
+    expect(enlace).toContain(`data-scroll-to="${destino}"`);
+    expect(enlace).toContain(`data-cta-origin="${ONE_HERO_VIDEO_CTA_ORIGIN}"`);
+    expect(enlace).toContain(video.ctaLabel);
   });
 });
 
