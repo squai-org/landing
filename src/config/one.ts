@@ -5,3 +5,6 @@ export const ONE_VIDEO_ID = 'presentacion';
 export const ONE_SYLLABUS_ID = 'temario';
 export const ONE_TEAM_ID = 'equipo-one';
 export const ONE_FLOW_ID = 'como-funciona';
+export const ONE_HERO_VIDEO_ID = 'hero-video';
+export const ONE_HERO_VIDEO_CTA_ORIGIN = 'video-hero';
+export const ONE_HERO_VIDEO_SRC = '/video/squai-one-hero.mp4';
