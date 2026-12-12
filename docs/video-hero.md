@@ -11,6 +11,10 @@ El video original (4K, varios cientos de MB) no se versiona. El sitio publica un
 
 Los assets estaticos de Cloudflare Workers no responden peticiones `Range` (devuelven `200` con el archivo entero), y Safari las necesita para reproducir video sin descargarlo completo. Por eso `/video/*` esta en `run_worker_first` de `wrangler.jsonc` y lo atiende `src/server/routes/video.ts`, que pide el archivo al binding `ASSETS` y responde `206 Partial Content` con el tramo pedido. Esa ruta tambien pone las cabeceras de cache y seguridad del video, porque `public/_headers` no se aplica a las respuestas del Worker. Referencia: https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/#range-requests
 
+## Precarga
+
+Al terminar de cargar la pagina, en un momento ocioso (`requestIdleCallback`), `src/lib/hero-video-preload.ts` descarga con prioridad baja los primeros `ONE_HERO_VIDEO_PRELOAD_BYTES` del MP4 (1,5 MB, unos 5 s de video) y luego pasa el `<video>` a `preload="metadata"`. Ese tramo queda en la cache del navegador, asi que el video arranca al instante al abrir el dialogo y no se traba en los primeros segundos aunque la conexion sea lenta. No descarga nada si el usuario tiene activado el ahorro de datos (`navigator.connection.saveData`). Si cambias el bitrate del video, revisa que el tramo siga cubriendo unos 5 s.
+
 ## Requisitos
 
 ffmpeg (`winget install Gyan.FFmpeg`). En Windows puede no estar en el PATH: usa la ruta completa a `ffmpeg.exe`.

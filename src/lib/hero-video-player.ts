@@ -3,7 +3,6 @@ export interface HeroVideo extends EventTarget {
   duration: number;
   paused: boolean;
   muted: boolean;
-  preload: string;
   play(): Promise<void> | void;
   pause(): void;
 }
@@ -121,11 +120,6 @@ export const createHeroVideoPlayer = (parts: HeroVideoParts, hooks: HeroVideoHoo
     replayButton.focus();
     hooks.onEnded?.();
   });
-
-  const preloadOnIntent = () => {
-    if (video.preload !== 'auto') video.preload = 'auto';
-  };
-  for (const intent of ['pointerenter', 'pointerdown', 'focus']) card.addEventListener(intent, preloadOnIntent, { once: true });
 
   card.addEventListener('click', open);
   surface.addEventListener('click', toggle);

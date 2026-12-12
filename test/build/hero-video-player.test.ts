@@ -6,7 +6,6 @@ class FakeVideo extends EventTarget {
   duration = Number.NaN;
   paused = true;
   muted = true;
-  preload = 'none';
 
   play() {
     this.paused = false;
@@ -371,17 +370,4 @@ describe('reproductor del video del hero', () => {
     expect(endScreen.hidden).toBe(true);
   });
 
-  it('no precarga el video mientras nadie muestra intencion de verlo', () => {
-    const { video } = setup();
-
-    expect(video.preload).toBe('none');
-  });
-
-  it.each(['pointerenter', 'pointerdown', 'focus'])('empieza a precargar el video con %s sobre la tarjeta', (type) => {
-    const { video, card } = setup();
-
-    card.dispatchEvent(new Event(type));
-
-    expect(video.preload).toBe('auto');
-  });
 });

@@ -8,3 +8,4 @@ export const ONE_FLOW_ID = 'como-funciona';
 export const ONE_HERO_VIDEO_ID = 'hero-video';
 export const ONE_HERO_VIDEO_CTA_ORIGIN = 'video-hero';
 export const ONE_HERO_VIDEO_SRC = '/video/squai-one-hero.933b6dad.mp4';
+export const ONE_HERO_VIDEO_PRELOAD_BYTES = 1_500_000;
