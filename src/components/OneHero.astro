@@ -49,7 +49,7 @@ const chipReserve = Object.entries(referencePrices)
 ---
 
 <div class="one-hero-band one-u">
-  <section id={ONE_HERO_ID} class="one-hero" data-hero aria-labelledby="one-hero-title" data-cohort-endpoint={cohortEndpoint} data-cohort-from={ui.cohort.from} data-cohort-range={ui.cohort.range} data-header-tone="brand">
+  <section id={ONE_HERO_ID} class:list={['one-hero', { 'one-hero--video': video }]} data-hero aria-labelledby="one-hero-title" data-cohort-endpoint={cohortEndpoint} data-cohort-from={ui.cohort.from} data-cohort-range={ui.cohort.range} data-header-tone="brand">
     <OneBackdrop
       shape="hero"
       colors={['#969bfc', '#777ae3']}
@@ -344,6 +344,50 @@ const chipReserve = Object.entries(referencePrices)
       --u: min(calc(100vw / 402), calc(var(--hero-fit) / 874));
       --fs-h1: calc(var(--u) * 52);
     }
+  }
+
+  @media (max-width: 767px) {
+    .one-hero.one-hero--video {
+      height: auto;
+      min-height: 0;
+    }
+    .one-hero--video .one-hero-copy { display: contents; }
+    .one-hero--video .one-hero-copy > * {
+      position: relative;
+      z-index: 20;
+      margin-right: var(--gutter);
+      margin-left: var(--hero-x);
+    }
+    .one-hero--video .one-hero-title {
+      order: 1;
+      padding-top: calc(var(--header-pt) + var(--pill-h) + clamp(24px, calc(var(--hero-fit) * 0.04), 32px));
+    }
+    .one-hero--video .one-hero-stage {
+      order: 2;
+      flex: none;
+      min-height: 0;
+      margin-top: calc(var(--u) * 28);
+      container-type: normal;
+    }
+    .one-hero--video .one-hero-lead {
+      order: 3;
+      margin-top: calc(var(--u) * 28);
+    }
+    .one-hero--video .one-hero-action { order: 3; }
+    .one-hero--video .one-hero-chips {
+      order: 3;
+      margin-bottom: calc(var(--u) * 48);
+    }
+    .one-hero-person--video {
+      position: relative;
+      right: auto;
+      left: auto;
+      width: calc(var(--u) * 300);
+      height: auto;
+      margin: 0 auto;
+      translate: none;
+    }
+    .one-hero-person--video .one-hero-tags { display: none; }
   }
 
   @media (min-width: 768px) and (max-width: 991px) {

@@ -78,4 +78,27 @@ describe('estilos de la tarjeta de video del hero', () => {
     expect(tarjeta).toMatch(/translate: -50%;/);
     expect(tarjeta).toMatch(/right: auto;/);
   });
+
+  it('en celular el video va debajo del titulo, el resto debajo del video y sin etiquetas encima', async () => {
+    const fuente = (await readFile(path.join(root, 'src/components/OneHero.astro'), 'utf8')).replace(/\r\n/g, '\n');
+    const inicio = fuente.indexOf('@media (max-width: 767px) {\n    .one-hero.one-hero--video');
+    const celular = fuente.slice(inicio, fuente.indexOf('\n  }\n', inicio));
+    const orden = (selector: string) => Number(celular.match(new RegExp(`\\.one-hero--video \\.${selector} \\{[^}]*order: (\\d+);`))?.[1]);
+
+    expect(inicio).toBeGreaterThan(-1);
+    expect(celular).toMatch(/\.one-hero--video \.one-hero-copy \{ display: contents; \}/);
+    expect(orden('one-hero-title')).toBeLessThan(orden('one-hero-stage'));
+    for (const resto of ['one-hero-lead', 'one-hero-action', 'one-hero-chips']) {
+      expect(orden(resto)).toBeGreaterThan(orden('one-hero-stage'));
+    }
+    expect(celular).toMatch(/\.one-hero-person--video \.one-hero-tags \{ display: none; \}/);
+  });
+
+  it('el reproductor recorta el video con bordes redondeados y sin anillo teal al abrir', async () => {
+    const fuente = (await readFile(path.join(root, 'src/components/OneHeroVideo.astro'), 'utf8')).replace(/\r\n/g, '\n');
+
+    expect(fuente).toMatch(/\.one-hero-player-video \{[^}]*border-radius: inherit;/);
+    expect(fuente).toMatch(/\.one-hero-player \{[^}]*isolation: isolate;/);
+    expect(fuente).toMatch(/\.one-hero-player-surface:focus-visible \{ outline: none; \}/);
+  });
 });
