@@ -314,6 +314,13 @@ const chipReserve = Object.entries(referencePrices)
     .one-hero-person--video {
       --photo-h: min(100cqh, calc(100cqw * 16 / 9));
       --photo-w: calc(var(--photo-h) * 9 / 16);
+      right: auto;
+      left: 50%;
+      translate: -50%;
+    }
+    .one-hero-person--video .one-hero-tags {
+      top: auto;
+      width: auto;
     }
   }
 
@@ -361,6 +368,7 @@ const chipReserve = Object.entries(referencePrices)
       width: auto;
       padding: 0 var(--gutter) 0 var(--hero-x);
     }
+    .one-hero-person--video { translate: none; }
     .one-hero-person--video .one-hero-tags {
       position: static;
       flex-direction: row;

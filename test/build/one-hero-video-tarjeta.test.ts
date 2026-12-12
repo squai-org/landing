@@ -66,4 +66,16 @@ describe('estilos de la tarjeta de video del hero', () => {
     expect(inicio).toBeGreaterThan(-1);
     expect(fuente.slice(inicio)).toMatch(/\.one-hero-play[^{]*\{[^}]*animation: none;/);
   });
+
+  it('en movil la tarjeta queda centrada en el escenario', async () => {
+    const fuente = (await readFile(path.join(root, 'src/components/OneHero.astro'), 'utf8')).replace(/\r\n/g, '\n');
+    const inicio = fuente.indexOf('@media (max-width: 1023px)');
+    const fin = fuente.indexOf('\n  }\n', inicio);
+    const movil = fuente.slice(inicio, fin);
+    const tarjeta = movil.match(/\.one-hero-person--video \{([^}]*)\}/)?.[1] ?? '';
+
+    expect(tarjeta).toMatch(/left: 50%;/);
+    expect(tarjeta).toMatch(/translate: -50%;/);
+    expect(tarjeta).toMatch(/right: auto;/);
+  });
 });
