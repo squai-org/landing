@@ -52,7 +52,7 @@ describe.skipIf(!hero.video)('tarjeta de video del hero de Squai One', () => {
     expect(contenedor).toContain(`data-pause-label="${video.pauseLabel}"`);
     expect(contenedor).toContain(`data-replay-label="${video.replayLabel}"`);
     expect(contenedor).toContain(`data-cta-label="${video.ctaLabel}"`);
-    expect(contenedor).toMatch(/data-video-src="\/video\/squai-one-hero\.mp4"/);
+    expect(contenedor).toMatch(/data-video-src="\/video\/squai-one-hero\.[0-9a-f]{8}\.mp4"/);
   });
 
   it('note y sticker van dentro del contenedor de la tarjeta, fuera del boton', () => {
@@ -88,7 +88,7 @@ describe.skipIf(!hero.video)('dialogo del video del hero de Squai One', () => {
     expect(etiquetaVideo).not.toMatch(/\scontrols\b/);
     expect(etiquetaVideo).toContain('preload="none"');
     expect(etiquetaVideo).toMatch(/\splaysinline\b/);
-    expect(etiquetaVideo).toContain('src="/video/squai-one-hero.mp4"');
+    expect(etiquetaVideo).toMatch(/src="\/video\/squai-one-hero\.[0-9a-f]{8}\.mp4"/);
   });
 
   it('el video no ofrece imagen en imagen ni reproduccion remota', () => {

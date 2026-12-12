@@ -7,6 +7,7 @@ import { sameOrigin } from './middleware/same-origin';
 import { securityHeaders } from './middleware/security-headers';
 import { checkoutRoute } from './routes/checkout';
 import { contactRoute } from './routes/contact';
+import { videoRoute } from './routes/video';
 import { whatsappRoute } from './routes/whatsapp';
 import { scheduled } from './scheduled';
 import type { AppBindings } from './types';
@@ -33,5 +34,6 @@ api.route('/contact', contactRoute);
 api.route('/whatsapp', whatsappRoute);
 
 app.route('/api', api);
+app.route('/video', videoRoute);
 
 export default Object.assign(app, { scheduled });
