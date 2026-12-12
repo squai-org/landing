@@ -56,6 +56,8 @@ const playPath = 'M8 5.5v13l11-6.5z';
 
 <script>
   import { createHeroVideoPlayer } from '../lib/hero-video-player';
+  import { preloadHeroVideo } from '../lib/hero-video-preload';
+  import { ONE_HERO_VIDEO_PRELOAD_BYTES } from '../config/one';
   import { funnel } from '../lib/funnel-client';
 
   const heroVideo = document.querySelector<HTMLElement>('[data-hero-video]');
@@ -81,6 +83,21 @@ const playPath = 'M8 5.5v13l11-6.5z';
       ctaButton,
       labels: { play: heroVideo.dataset.playLabel ?? '', pause: heroVideo.dataset.pauseLabel ?? '' },
     }, { onStart: funnel.videoPlay, onEnded: funnel.videoComplete });
+    const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+    const preload = () =>
+      preloadHeroVideo({
+        video,
+        src: video.src,
+        bytes: ONE_HERO_VIDEO_PRELOAD_BYTES,
+        fetcher: (url, init) => fetch(url, init),
+        saveData: connection?.saveData === true,
+      });
+    const scheduleWhenIdle = () => {
+      if ('requestIdleCallback' in window) window.requestIdleCallback(() => void preload(), { timeout: 3000 });
+      else setTimeout(() => void preload(), 1);
+    };
+    if (document.readyState === 'complete') scheduleWhenIdle();
+    else window.addEventListener('load', scheduleWhenIdle, { once: true });
   }
 </script>
 

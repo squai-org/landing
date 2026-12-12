@@ -369,4 +369,5 @@ describe('reproductor del video del hero', () => {
 
     expect(endScreen.hidden).toBe(true);
   });
+
 });
