@@ -16,4 +16,6 @@ export const funnel = {
   submit: (currency: string) => track('submit', { currency }),
   boldOpen: () => track('bold_open'),
   boldClose: () => track('bold_close'),
+  videoPlay: () => track('video_play'),
+  videoComplete: () => track('video_complete'),
 };

@@ -135,6 +135,7 @@ export const serviceSchema = z.object({
     supportSchedule: optional(text), supportOffer: optional(text),
     note: text, sticker: text, photoAlt: text,
     datesPending: text, schedulePending: text,
+    video: z.object({ playLabel: text, pauseLabel: text, dialogTitle: text, closeLabel: text, replayLabel: text, ctaLabel: text }).optional(),
   }).optional(),
   keyFacts: z.object({
     title: text, lead: text, handwritten: text,
